@@ -1,11 +1,11 @@
 {
-  "html_sha256": "592dc924e41e5f88676c46f871c76ebab1f57caca527b6b830725e0c3074a04e",
-  "browser": "157.0.8103.50",
+  "html_sha256": "2a87fd5177f55119857d9a910ad5e49df0642c1e6b112968caf8d049465f691d",
+  "browser": "158.0.8127.36",
   "transfers": {
-    "loader_to_truck_litres": 0.030721955903945827,
-    "excavator_to_truck_litres": 0.12053771806135033,
+    "loader_to_truck_litres": 0.03196259581532483,
+    "excavator_to_truck_litres": 0.08363200283103302,
     "truck_travel_before_tip": 4.149871048126746,
-    "final_sand_error_litres": 2.2737367544323206e-13
+    "final_sand_error_litres": 5.684341886080801e-13
   },
   "natural_breach": {
     "clock": 30.333333333334,
@@ -15,7 +15,7 @@
       2.842105263157894
     ],
     "initialCrest": 0.6919126207501645,
-    "crest": 0.47210449044887426
+    "crest": 0.472104498395009
   },
   "randomized_storm": {
     "steps": 7200,
@@ -28,20 +28,20 @@
       120
     ],
     "peak_payload_litres": [
-      0.09154211275409808,
-      0.32362025790084753,
+      0,
+      0.5475041763076922,
       0,
       0.48
     ],
     "travel": [
-      30.210207642454836,
-      31.55710126492469,
-      45.93032296751031,
-      19.466094859542185
+      26.79953846363573,
+      31.024891969692103,
+      46.5342751013365,
+      19.753930299188493
     ],
-    "max_sand_error_litres": 5.6843418860808015e-12,
-    "max_water_error_litres": 2.574758184437087e-10,
-    "minimum_terrain": -0.42082017230157914,
+    "max_sand_error_litres": 5.9117155615240335e-12,
+    "max_water_error_litres": 2.625348827223206e-10,
+    "minimum_terrain": -0.4874276881162862,
     "maximum_terrain": 3.384023878305155,
     "min_water": 0,
     "min_sediment": 0,
@@ -51,31 +51,31 @@
   "renderer": "WebGL2",
   "cut_and_fill": {
     "fixture": "Staged excavation positions and truck heading. Normal hydraulics and forward drive.",
-    "truck_travel": 7.3924638377776555,
+    "truck_travel": 7.471692871266178,
     "completion": {
-      "seconds": 55.33333333333275,
-      "cut": 0.3081811346954538,
-      "berm": 2.0355126898675033,
-      "basinA": 0.006272642535010449,
+      "seconds": 56.333333333332696,
+      "cut": 0.4081789993175826,
+      "berm": 2.126777843036271,
+      "basinA": 0.005707435482824891,
       "basinB": 0,
       "campDepth": 0,
-      "received": 2.7837257471795325,
-      "delivered": 2.783725747179532,
-      "cutDepth": 0.17501797492406224,
-      "crest": 1.0469706473751765
+      "received": 2.8,
+      "delivered": 2.7999999999999994,
+      "cutDepth": 0.16701617476018904,
+      "crest": 1.0111008370048276
     }
   },
   "creek_diversion": {
     "fixture": "Excavator staged to build a camp berm and cut two channels with the inlet closed. Production hydraulics, deposition and flow.",
-    "excavated_litres": 12.942513533354669,
-    "berm_payload_litres": 7.888264278828202,
+    "excavated_litres": 12.334328369644556,
+    "berm_payload_litres": 7.7614545172077705,
     "completion": {
-      "seconds": 299.3333333333558,
-      "cut": 5.081746796068785,
-      "berm": 10.278909923629842,
-      "basinA": 0.19050728998412822,
-      "basinB": 0.45472714976953893,
-      "campDepth": 0.0007467720454057645,
+      "seconds": 339.33333333338766,
+      "cut": 4.869536804916832,
+      "berm": 9.410596110745056,
+      "basinA": 0.19071327148865333,
+      "basinB": 0.4564175693915734,
+      "campDepth": 0.0009683922012740804,
       "received": 0,
       "delivered": 0,
       "cutDepth": 0,

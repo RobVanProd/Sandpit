@@ -34,6 +34,10 @@ Right-drag to orbit in the pit-rim view. Sound starts muted. The transmitter can
 
 Sand at rest lives in a heightfield. Cuts, sliding wet banks, tire shear, and tipped loads can turn part of that bed into volume-carrying 3D clumps. Each clump carries its sand, loam and gravel fractions. Gravity moves it between the cutting edge, the bed and the ground. Once supported and slow, it returns its volume to nearby cells. Suspended sediment in water has its own balance.
 
+In Earthworks the dozer blade is a solid wall in that heightfield. Sand standing above its cutting edge is cut and carried to the side the blade is moving toward, so the heap ahead, the windrows off both ends and the planed floor behind are one surface, and sand cannot avalanche or settle back through a lowered blade. The heap loads the tracks and slows the machine. Near the ground the lift rams hold the edge to the height the chassis has averaged over the last few seconds. Without that a blade mounted ahead of the tracks amplifies every change of pitch and the cut porpoises. A held blade still ramps gently into the ground, and a tilted blade still banks its cut.
+
+Tracks and tyres sink into loose sand and squeeze it into shoulders beside the rut, most of it to the open side. Packing is the memory, so a second pass over a firm rut adds little. Each machine sits on the ground under its own tracks or tyres. Loader and excavator buckets cut their own plan outline instead of a round crater.
+
 The ground has fixed native layers and a mixed layer of moved soil. Cutting through loose fill exposes a more cohesive loam bank, gravel lenses and eventually bedrock. Damp faces hold steeper cuts, loose grains roll downhill and saturated loam loses grip. Compacting a haul route changes how the next pass drives and how readily the next flow erodes it.
 
 The Field Simulator tracks the truck load as a small heightfield attached to the bed. Its free surface slumps as the truck tips. Earthworks tracks a smaller cargo approximation with retained material composition and a movable load center. The field guide shows the material beneath the tool and the volume moving in clumps.
@@ -45,6 +49,8 @@ WebGL 2 draws the displaced surfaces, articulated machinery, shadow map and pixe
 [Earthworks results](verification/results.json) · [Field Simulator results](verification/field-results.json) · [Granular sand comparison](verification/granular-comparison.jpg) · [Vehicle and water captures](verification/polish.jpg) · [Earthworks browser suite](verification/check.py) · [Field Simulator browser suite](verification/field.cjs)
 
 Material and grain regressions are in [material.cjs](verification/material.cjs), [field-grains.cjs](verification/field-grains.cjs) and [earthwork-grains.cjs](verification/earthwork-grains.cjs). They exercise layer exposure, mass transfer and settling using the game code.
+
+The [earthmoving test](verification/earthmoving.cjs) stages level, dry, loose sand in Earthworks and reads the heightfield after the game's own controls have run. It checks rut depth, shoulders and the effect of repeat passes, that nothing stands above the cutting edge under the blade, that the finished floor is the surface the edge swept, that the edge does not wander, the heap and its load on the tracks, and the outline of a loader bite. The Field Simulator does not have these mechanics yet.
 
 The [steering test](verification/steering.cjs) checks which way each machine moves from the driver's seat. The [shadow test](verification/shadows.cjs) compares a moving blade's shadow with a freshly rendered reference, and the [before-and-after captures](verification/blade-shadows.png) show the moving blade in Field Simulator and the hillside in the Earthworks software renderer.
 
