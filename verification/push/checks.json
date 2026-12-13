@@ -1,0 +1,506 @@
+{
+  "source": {
+    "baseline": "9e6ee67910282c4a4e80838778f26543e84fe6e2",
+    "render_commit": "eb3bd5cf61f150659e39a6a206e531eb052d35a6",
+    "games": {
+      "index.html": {"before_sha256": "c3088025ffe4132fca9a02023bab870b5847c01fbac14b8ec41f52b5d4483ee1", "after_sha256": "0f482402883b3b5e828bc5ceb9d09429c34d7cdd8c67254e6c3522861dd458e5"},
+      "field/index.html": {"before_sha256": "7e07d0751eed3f793c33f49061c39fd828c71d91ac1d1729a1456161bd6cccb0", "after_sha256": "4a824ddb8461de464eef8f081371f32777e6b973891a46c1c334bfa8bdfd9915"}
+    }
+  },
+  "browser": "158.0.8127.0",
+  "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "fixed_hz": 30,
+  "viewport": [1360, 800],
+  "keys": {"idle_ticks": 60, "wk_ticks": 55, "si_ticks": 45, "settle_ticks": 80},
+  "passed_original_checks": ["steering", "shadows", "soft-shadows", "contact", "soil", "hybrid-budget", "grain-mesh", "material", "field-grains", "earthwork-grains", "earthmoving", "surfaces", "earthworks", "field"],
+  "storm_tests": {
+    "earthworks": {
+      "steps": 7200,
+      "seconds": 240,
+      "seed": 43439,
+      "visits": [120, 120, 120, 120],
+      "peak_payload_litres": [0, 0.5516621773547588, 0, 0.48],
+      "travel": [26.496377463414664, 30.987713404830885, 46.538081388125526, 19.758640795473774],
+      "max_sand_error_litres": 5.343281372915953e-12,
+      "max_water_error_litres": 2.618243399865605e-10,
+      "minimum_terrain": -0.4473934542733448,
+      "maximum_terrain": 3.384023878305155,
+      "min_water": 0,
+      "min_sediment": 0,
+      "finite": true,
+      "control_mode": "gamepad"
+    },
+    "field": [
+      {"simulatedSeconds": 180, "units": [0, 1, 2, 3], "maxError": 1.7053025658242404e-12},
+      {
+        "name": "180 seconds randomized gamepad and rain",
+        "ticks": 5400,
+        "sandError": -3.410605131648481e-13,
+        "waterError": 5.46123146705213e-11,
+        "finite": true,
+        "glError": 0,
+        "airborneSand": 0.0004617163614252962,
+        "breaches": 0,
+        "campDepth": 1.8472452618090967,
+        "basins": [1, 1],
+        "worked": 92.16987772227839,
+        "payload": [0, 0.7441566662817588, 0, 0]
+      }
+    ]
+  },
+  "sample_units": {
+    "time": "ticks from throttle",
+    "travel": "dm on the existing odometer",
+    "carried": "litres of all blade parcels",
+    "surface": "litres allocated to the moving surface",
+    "front": "litres on that surface near the leading edge",
+    "peak": "maximum draw-only rise in dm",
+    "visible": "pixels with total absolute RGB change over 24 in the ridge-removal probe",
+    "heightError": "maximum wet level or bed mismatch in dm",
+    "splitError": "litres of display split discrepancy",
+    "sandError": "absolute sand balance in litres",
+    "waterError": "absolute water balance in litres"
+  },
+  "matched": {
+    "earthworks-chase": {
+      "render": [880, 340],
+      "reference": "before-earthworks-chase",
+      "matching_state_sha256": {
+        "0": "b423666ca81cbee6d775694ab4c56949ea51ee38b5bc33ffec907a6ac9357f5a",
+        "8": "72dfd7aefcd5d51f96d88d7b64772a21ac8434f223119ecfc22120db497bac09",
+        "16": "1131683a19c2d1cf4d5d154ec93d6c43f0df74bcdff17e303c05d38b892dc1a4",
+        "34": "073dab5742d17c44ad94a94f76507bb5297341ea5e9eb5ad361401b0156f43d3",
+        "55": "53c71503efd77c83e1fed34bdf08eebf0b1318b85f6eb373ff6be3f18392d010",
+        "74": "f6b921e8bbc37f47e30a8294e34db25b5e73d8db1b7e2e27003c35be73a277a6",
+        "100": "f5576628c5e050be634633dd7db42923ef0578ea200150eb9fd51d34875c1052",
+        "150": "8e1af6dd12708ea182af7f90a801c67cda3b3b6ba711fc626d13f7a45bf1635c"
+      },
+      "max_abs": {"sandError": 2.8421709430404007e-12, "waterError": 1.0302869668521453e-13, "splitError": 6.020772935766416e-09, "heightError": 1.860702796285807e-07},
+      "samples": [
+        {"time": 0, "travel": 0, "lift": 0.1, "carried": 0.0013408, "surface": 0.0010995, "front": 0.0008368, "peak": 0.002909},
+        {"time": 3, "travel": 0.016, "lift": 0.031, "carried": 0.009087, "surface": 0.0074514, "front": 0.0068079, "peak": 0.0096059},
+        {"time": 5, "travel": 0.04, "lift": 0, "carried": 0.0200946, "surface": 0.0157993, "front": 0.0146666, "peak": 0.022597},
+        {"time": 8, "travel": 0.096, "lift": 0, "carried": 0.0385254, "surface": 0.0315899, "front": 0.0286494, "peak": 0.0499567, "visible": 4731},
+        {"time": 12, "travel": 0.208, "lift": 0, "carried": 0.0543953, "surface": 0.0446041, "front": 0.0371171, "peak": 0.0543338},
+        {"time": 16, "travel": 0.3360001, "lift": 0, "carried": 0.0796677, "surface": 0.0653275, "front": 0.0526531, "peak": 0.0778103, "visible": 5702},
+        {"time": 21, "travel": 0.4886653, "lift": 0, "carried": 0.1007664, "surface": 0.0826146, "front": 0.0649673, "peak": 0.0893537},
+        {"time": 27, "travel": 0.6517395, "lift": 0, "carried": 0.1357077, "surface": 0.1112803, "front": 0.079814, "peak": 0.1041853},
+        {"time": 34, "travel": 0.8299553, "lift": 0, "carried": 0.1816575, "surface": 0.1488046, "front": 0.1048194, "peak": 0.1215149, "visible": 7034},
+        {"time": 41, "travel": 1.0099889, "lift": 0, "carried": 0.2471357, "surface": 0.2022883, "front": 0.1500445, "peak": 0.1736177},
+        {"time": 48, "travel": 1.2008452, "lift": 0, "carried": 0.2568019, "surface": 0.2073695, "front": 0.1521446, "peak": 0.1798193},
+        {"time": 55, "travel": 1.3874159, "lift": 0, "carried": 0.3218241, "surface": 0.2622388, "front": 0.1918826, "peak": 0.2131662, "visible": 6304},
+        {"time": 58, "travel": 1.4505345, "lift": 0.069, "carried": 0.3152086, "surface": 0.2579401, "front": 0.1992588, "peak": 0.2131582},
+        {"time": 62, "travel": 1.4973593, "lift": 0.161, "carried": 0.1600737, "surface": 0.1312604, "front": 0.1057906, "peak": 0.1224824},
+        {"time": 67, "travel": 1.5136531, "lift": 0.276, "carried": 0.1176693, "surface": 0.096409, "front": 0.0857386, "peak": 0.0958225},
+        {"time": 74, "travel": 1.6277097, "lift": 0.437, "carried": 0.0251283, "surface": 0.0206052, "front": 0.0201079, "peak": 0.0343752, "visible": 3353},
+        {"time": 82, "travel": 1.9180602, "lift": 0.621, "carried": 0, "surface": 0, "front": 0, "peak": 0},
+        {"time": 91, "travel": 2.4487045, "lift": 0.828, "carried": 0, "surface": 0, "front": 0, "peak": 0},
+        {"time": 100, "travel": 3.0843419, "lift": 1, "carried": 0, "surface": 0, "front": 0, "peak": 0},
+        {"time": 115, "travel": 3.5769754, "lift": 1, "carried": 0, "surface": 0, "front": 0, "peak": 0},
+        {"time": 130, "travel": 3.5769754, "lift": 1, "carried": 0, "surface": 0, "front": 0, "peak": 0},
+        {"time": 150, "travel": 3.5769754, "lift": 1, "carried": 0, "surface": 0, "front": 0, "peak": 0},
+        {"time": 180, "travel": 3.5769754, "lift": 1, "carried": 0, "surface": 0, "front": 0, "peak": 0}
+      ]
+    },
+    "earthworks-rim": {
+      "render": [880, 340],
+      "reference": "before-earthworks-rim",
+      "matching_state_sha256": {
+        "0": "b423666ca81cbee6d775694ab4c56949ea51ee38b5bc33ffec907a6ac9357f5a",
+        "8": "72dfd7aefcd5d51f96d88d7b64772a21ac8434f223119ecfc22120db497bac09",
+        "16": "1131683a19c2d1cf4d5d154ec93d6c43f0df74bcdff17e303c05d38b892dc1a4",
+        "34": "073dab5742d17c44ad94a94f76507bb5297341ea5e9eb5ad361401b0156f43d3",
+        "55": "53c71503efd77c83e1fed34bdf08eebf0b1318b85f6eb373ff6be3f18392d010",
+        "74": "f6b921e8bbc37f47e30a8294e34db25b5e73d8db1b7e2e27003c35be73a277a6",
+        "100": "f5576628c5e050be634633dd7db42923ef0578ea200150eb9fd51d34875c1052",
+        "150": "8e1af6dd12708ea182af7f90a801c67cda3b3b6ba711fc626d13f7a45bf1635c"
+      },
+      "max_abs": {"sandError": 2.8421709430404007e-12, "waterError": 1.0302869668521453e-13, "splitError": 6.020772935766416e-09, "heightError": 1.860702796285807e-07},
+      "samples": [
+        {"time": 0, "travel": 0, "lift": 0.1, "carried": 0.0013408, "surface": 0.0010995, "front": 0.0008368, "peak": 0.002909},
+        {"time": 3, "travel": 0.016, "lift": 0.031, "carried": 0.009087, "surface": 0.0074514, "front": 0.0068079, "peak": 0.0096059},
+        {"time": 5, "travel": 0.04, "lift": 0, "carried": 0.0200946, "surface": 0.0157993, "front": 0.0146666, "peak": 0.022597},
+        {"time": 8, "travel": 0.096, "lift": 0, "carried": 0.0385254, "surface": 0.0315899, "front": 0.0286494, "peak": 0.0499567, "visible": 53},
+        {"time": 12, "travel": 0.208, "lift": 0, "carried": 0.0543953, "surface": 0.0446041, "front": 0.0371171, "peak": 0.0543338},
+        {"time": 16, "travel": 0.3360001, "lift": 0, "carried": 0.0796677, "surface": 0.0653275, "front": 0.0526531, "peak": 0.0778103, "visible": 75},
+        {"time": 21, "travel": 0.4886653, "lift": 0, "carried": 0.1007664, "surface": 0.0826146, "front": 0.0649673, "peak": 0.0893537},
+        {"time": 27, "travel": 0.6517395, "lift": 0, "carried": 0.1357077, "surface": 0.1112803, "front": 0.079814, "peak": 0.1041853},
+        {"time": 34, "travel": 0.8299553, "lift": 0, "carried": 0.1816575, "surface": 0.1488046, "front": 0.1048194, "peak": 0.1215149, "visible": 160},
+        {"time": 41, "travel": 1.0099889, "lift": 0, "carried": 0.2471357, "surface": 0.2022883, "front": 0.1500445, "peak": 0.1736177},
+        {"time": 48, "travel": 1.2008452, "lift": 0, "carried": 0.2568019, "surface": 0.2073695, "front": 0.1521446, "peak": 0.1798193},
+        {"time": 55, "travel": 1.3874159, "lift": 0, "carried": 0.3218241, "surface": 0.2622388, "front": 0.1918826, "peak": 0.2131662, "visible": 227},
+        {"time": 58, "travel": 1.4505345, "lift": 0.069, "carried": 0.3152086, "surface": 0.2579401, "front": 0.1992588, "peak": 0.2131582},
+        {"time": 62, "travel": 1.4973593, "lift": 0.161, "carried": 0.1600737, "surface": 0.1312604, "front": 0.1057906, "peak": 0.1224824},
+        {"time": 67, "travel": 1.5136531, "lift": 0.276, "carried": 0.1176693, "surface": 0.096409, "front": 0.0857386, "peak": 0.0958225},
+        {"time": 74, "travel": 1.6277097, "lift": 0.437, "carried": 0.0251283, "surface": 0.0206052, "front": 0.0201079, "peak": 0.0343752, "visible": 91},
+        {"time": 82, "travel": 1.9180602, "lift": 0.621, "carried": 0, "surface": 0, "front": 0, "peak": 0},
+        {"time": 91, "travel": 2.4487045, "lift": 0.828, "carried": 0, "surface": 0, "front": 0, "peak": 0},
+        {"time": 100, "travel": 3.0843419, "lift": 1, "carried": 0, "surface": 0, "front": 0, "peak": 0},
+        {"time": 115, "travel": 3.5769754, "lift": 1, "carried": 0, "surface": 0, "front": 0, "peak": 0},
+        {"time": 130, "travel": 3.5769754, "lift": 1, "carried": 0, "surface": 0, "front": 0, "peak": 0},
+        {"time": 150, "travel": 3.5769754, "lift": 1, "carried": 0, "surface": 0, "front": 0, "peak": 0},
+        {"time": 180, "travel": 3.5769754, "lift": 1, "carried": 0, "surface": 0, "front": 0, "peak": 0}
+      ]
+    },
+    "field-chase": {
+      "render": [794, 342],
+      "reference": "before-field-chase",
+      "matching_state_sha256": {
+        "0": "d8edae5f0333308aa637835f4f3c5c5e8fea21f0d157e4b5161588b1a0b06262",
+        "8": "8fa6484936ef84629c9df9081140e070e779e79447c6becefcd40b4afffc94e2",
+        "16": "1e5b6dfb5fd1d4301dc28cd9a88b59d70bc4325f31bda78c2d347424d2f67149",
+        "34": "cfdbb69dddefee849fc04d58642cdb5510bb341582db615cee7365be257d786e",
+        "55": "d2b64cf16b8670c9cf48af8affe748f84e2ffbd051e90f602df51c3c0a159fdf",
+        "74": "add4f859da76a43a4feec816e61415088e144133c0b5707727bda82efebb1ca0",
+        "100": "09d433511c4b2385aa1048c7e1f35230cac17adc50455e714f3aaff5418be1df",
+        "150": "1951920c03dd8c28896627970aca511f1679be0cb1d10d0b4e3ea2cdf0829bb5"
+      },
+      "max_abs": {"sandError": 3.751665644813329e-12, "waterError": 3.989517050051461e-14, "splitError": 1.917401992734824e-08, "heightError": 1.1166126490103068e-07},
+      "samples": [
+        {"time": 0, "travel": 0, "lift": 0.19, "carried": 0, "surface": 0, "front": 0, "peak": 0},
+        {"time": 3, "travel": 0.0226667, "lift": 0.131, "carried": 0.0008547, "surface": 8.79e-05, "front": 8.36e-05, "peak": 0.0002022},
+        {"time": 5, "travel": 0.0566667, "lift": 0.0916667, "carried": 0.0039621, "surface": 0.0017728, "front": 0.0016395, "peak": 0.0026142},
+        {"time": 8, "travel": 0.136, "lift": 0.0326667, "carried": 0.0164375, "surface": 0.0130708, "front": 0.0120418, "peak": 0.0130591, "visible": 1156},
+        {"time": 12, "travel": 0.2946667, "lift": 0, "carried": 0.0513863, "surface": 0.0411885, "front": 0.0378092, "peak": 0.0352749},
+        {"time": 16, "travel": 0.5137778, "lift": 0, "carried": 0.1053843, "surface": 0.0825465, "front": 0.0748016, "peak": 0.0671732, "visible": 2544},
+        {"time": 21, "travel": 0.8092173, "lift": 0, "carried": 0.1874979, "surface": 0.1451917, "front": 0.1322114, "peak": 0.1307213},
+        {"time": 27, "travel": 1.1502281, "lift": 0, "carried": 0.2902947, "surface": 0.230231, "front": 0.2073116, "peak": 0.216631},
+        {"time": 34, "travel": 1.5433146, "lift": 0, "carried": 0.4169402, "surface": 0.3264514, "front": 0.2913467, "peak": 0.3041923, "visible": 3224},
+        {"time": 41, "travel": 1.9355015, "lift": 0, "carried": 0.5286776, "surface": 0.4188473, "front": 0.3666959, "peak": 0.3787535},
+        {"time": 48, "travel": 2.3324457, "lift": 0, "carried": 0.5955349, "surface": 0.4519729, "front": 0.3994212, "peak": 0.3852159},
+        {"time": 55, "travel": 2.7433337, "lift": 0, "carried": 0.6591171, "surface": 0.4463422, "front": 0.3660939, "peak": 0.3845096, "visible": 3035},
+        {"time": 58, "travel": 2.9007235, "lift": 0.059, "carried": 0.6592044, "surface": 0.4981318, "front": 0.4049523, "peak": 0.4407589},
+        {"time": 62, "travel": 3.0576876, "lift": 0.1376667, "carried": 0.6424608, "surface": 0.5235762, "front": 0.4243112, "peak": 0.4667313},
+        {"time": 67, "travel": 3.1688928, "lift": 0.236, "carried": 0.602356, "surface": 0.49313, "front": 0.391864, "peak": 0.4034473},
+        {"time": 74, "travel": 3.1659134, "lift": 0.3736667, "carried": 0.5391961, "surface": 0.4421408, "front": 0.3685418, "peak": 0.3634374, "visible": 2412},
+        {"time": 82, "travel": 2.9358417, "lift": 0.531, "carried": 0.4876331, "surface": 0.3998591, "front": 0.2711175, "peak": 0.4063454},
+        {"time": 91, "travel": 2.408793, "lift": 0.708, "carried": 0.3248584, "surface": 0.2663838, "front": 0.0754194, "peak": 0.3226715},
+        {"time": 100, "travel": 1.81933, "lift": 0.885, "carried": 0.190683, "surface": 0.15636, "front": 0.003547, "peak": 0.1915147},
+        {"time": 115, "travel": 1.2969486, "lift": 0.885, "carried": 0.0398799, "surface": 0.0327015, "front": 0, "peak": 0.0606295},
+        {"time": 130, "travel": 1.29152, "lift": 0.885, "carried": 0, "surface": 0, "front": 0, "peak": 0},
+        {"time": 150, "travel": 1.29152, "lift": 0.885, "carried": 0, "surface": 0, "front": 0, "peak": 0},
+        {"time": 180, "travel": 1.29152, "lift": 0.885, "carried": 0, "surface": 0, "front": 0, "peak": 0}
+      ]
+    },
+    "field-rim": {
+      "render": [794, 342],
+      "reference": "before-field-rim",
+      "matching_state_sha256": {
+        "0": "d8edae5f0333308aa637835f4f3c5c5e8fea21f0d157e4b5161588b1a0b06262",
+        "8": "8fa6484936ef84629c9df9081140e070e779e79447c6becefcd40b4afffc94e2",
+        "16": "1e5b6dfb5fd1d4301dc28cd9a88b59d70bc4325f31bda78c2d347424d2f67149",
+        "34": "cfdbb69dddefee849fc04d58642cdb5510bb341582db615cee7365be257d786e",
+        "55": "d2b64cf16b8670c9cf48af8affe748f84e2ffbd051e90f602df51c3c0a159fdf",
+        "74": "add4f859da76a43a4feec816e61415088e144133c0b5707727bda82efebb1ca0",
+        "100": "09d433511c4b2385aa1048c7e1f35230cac17adc50455e714f3aaff5418be1df",
+        "150": "1951920c03dd8c28896627970aca511f1679be0cb1d10d0b4e3ea2cdf0829bb5"
+      },
+      "max_abs": {"sandError": 3.751665644813329e-12, "waterError": 3.989517050051461e-14, "splitError": 1.917401992734824e-08, "heightError": 1.1166126490103068e-07},
+      "samples": [
+        {"time": 0, "travel": 0, "lift": 0.19, "carried": 0, "surface": 0, "front": 0, "peak": 0},
+        {"time": 3, "travel": 0.0226667, "lift": 0.131, "carried": 0.0008547, "surface": 8.79e-05, "front": 8.36e-05, "peak": 0.0002022},
+        {"time": 5, "travel": 0.0566667, "lift": 0.0916667, "carried": 0.0039621, "surface": 0.0017728, "front": 0.0016395, "peak": 0.0026142},
+        {"time": 8, "travel": 0.136, "lift": 0.0326667, "carried": 0.0164375, "surface": 0.0130708, "front": 0.0120418, "peak": 0.0130591, "visible": 57},
+        {"time": 12, "travel": 0.2946667, "lift": 0, "carried": 0.0513863, "surface": 0.0411885, "front": 0.0378092, "peak": 0.0352749},
+        {"time": 16, "travel": 0.5137778, "lift": 0, "carried": 0.1053843, "surface": 0.0825465, "front": 0.0748016, "peak": 0.0671732, "visible": 260},
+        {"time": 21, "travel": 0.8092173, "lift": 0, "carried": 0.1874979, "surface": 0.1451917, "front": 0.1322114, "peak": 0.1307213},
+        {"time": 27, "travel": 1.1502281, "lift": 0, "carried": 0.2902947, "surface": 0.230231, "front": 0.2073116, "peak": 0.216631},
+        {"time": 34, "travel": 1.5433146, "lift": 0, "carried": 0.4169402, "surface": 0.3264514, "front": 0.2913467, "peak": 0.3041923, "visible": 428},
+        {"time": 41, "travel": 1.9355015, "lift": 0, "carried": 0.5286776, "surface": 0.4188473, "front": 0.3666959, "peak": 0.3787535},
+        {"time": 48, "travel": 2.3324457, "lift": 0, "carried": 0.5955349, "surface": 0.4519729, "front": 0.3994212, "peak": 0.3852159},
+        {"time": 55, "travel": 2.7433337, "lift": 0, "carried": 0.6591171, "surface": 0.4463422, "front": 0.3660939, "peak": 0.3845096, "visible": 382},
+        {"time": 58, "travel": 2.9007235, "lift": 0.059, "carried": 0.6592044, "surface": 0.4981318, "front": 0.4049523, "peak": 0.4407589},
+        {"time": 62, "travel": 3.0576876, "lift": 0.1376667, "carried": 0.6424608, "surface": 0.5235762, "front": 0.4243112, "peak": 0.4667313},
+        {"time": 67, "travel": 3.1688928, "lift": 0.236, "carried": 0.602356, "surface": 0.49313, "front": 0.391864, "peak": 0.4034473},
+        {"time": 74, "travel": 3.1659134, "lift": 0.3736667, "carried": 0.5391961, "surface": 0.4421408, "front": 0.3685418, "peak": 0.3634374, "visible": 293},
+        {"time": 82, "travel": 2.9358417, "lift": 0.531, "carried": 0.4876331, "surface": 0.3998591, "front": 0.2711175, "peak": 0.4063454},
+        {"time": 91, "travel": 2.408793, "lift": 0.708, "carried": 0.3248584, "surface": 0.2663838, "front": 0.0754194, "peak": 0.3226715},
+        {"time": 100, "travel": 1.81933, "lift": 0.885, "carried": 0.190683, "surface": 0.15636, "front": 0.003547, "peak": 0.1915147},
+        {"time": 115, "travel": 1.2969486, "lift": 0.885, "carried": 0.0398799, "surface": 0.0327015, "front": 0, "peak": 0.0606295},
+        {"time": 130, "travel": 1.29152, "lift": 0.885, "carried": 0, "surface": 0, "front": 0, "peak": 0},
+        {"time": 150, "travel": 1.29152, "lift": 0.885, "carried": 0, "surface": 0, "front": 0, "peak": 0},
+        {"time": 180, "travel": 1.29152, "lift": 0.885, "carried": 0, "surface": 0, "front": 0, "peak": 0}
+      ]
+    },
+    "earthworks-cpu": {
+      "render": [660, 255],
+      "reference": "earthworks-chase",
+      "matching_state_sha256": {
+        "0": "b423666ca81cbee6d775694ab4c56949ea51ee38b5bc33ffec907a6ac9357f5a",
+        "8": "72dfd7aefcd5d51f96d88d7b64772a21ac8434f223119ecfc22120db497bac09",
+        "16": "1131683a19c2d1cf4d5d154ec93d6c43f0df74bcdff17e303c05d38b892dc1a4",
+        "34": "073dab5742d17c44ad94a94f76507bb5297341ea5e9eb5ad361401b0156f43d3",
+        "55": "53c71503efd77c83e1fed34bdf08eebf0b1318b85f6eb373ff6be3f18392d010",
+        "74": "f6b921e8bbc37f47e30a8294e34db25b5e73d8db1b7e2e27003c35be73a277a6",
+        "100": "f5576628c5e050be634633dd7db42923ef0578ea200150eb9fd51d34875c1052",
+        "150": "8e1af6dd12708ea182af7f90a801c67cda3b3b6ba711fc626d13f7a45bf1635c"
+      },
+      "max_abs": {"sandError": 2.8421709430404007e-12, "waterError": 1.0302869668521453e-13, "splitError": 6.020772935766416e-09, "heightError": 0},
+      "samples": [
+        {"time": 0, "travel": 0, "lift": 0.1, "carried": 0.0013408, "surface": 0.0010995, "front": 0.0008368, "peak": 0.002909},
+        {"time": 3, "travel": 0.016, "lift": 0.031, "carried": 0.009087, "surface": 0.0074514, "front": 0.0068079, "peak": 0.0096059},
+        {"time": 5, "travel": 0.04, "lift": 0, "carried": 0.0200946, "surface": 0.0157993, "front": 0.0146666, "peak": 0.022597},
+        {"time": 8, "travel": 0.096, "lift": 0, "carried": 0.0385254, "surface": 0.0315899, "front": 0.0286494, "peak": 0.0499567},
+        {"time": 12, "travel": 0.208, "lift": 0, "carried": 0.0543953, "surface": 0.0446041, "front": 0.0371171, "peak": 0.0543338},
+        {"time": 16, "travel": 0.3360001, "lift": 0, "carried": 0.0796677, "surface": 0.0653275, "front": 0.0526531, "peak": 0.0778103},
+        {"time": 21, "travel": 0.4886653, "lift": 0, "carried": 0.1007664, "surface": 0.0826146, "front": 0.0649673, "peak": 0.0893537},
+        {"time": 27, "travel": 0.6517395, "lift": 0, "carried": 0.1357077, "surface": 0.1112803, "front": 0.079814, "peak": 0.1041853},
+        {"time": 34, "travel": 0.8299553, "lift": 0, "carried": 0.1816575, "surface": 0.1488046, "front": 0.1048194, "peak": 0.1215149},
+        {"time": 41, "travel": 1.0099889, "lift": 0, "carried": 0.2471357, "surface": 0.2022883, "front": 0.1500445, "peak": 0.1736177},
+        {"time": 48, "travel": 1.2008452, "lift": 0, "carried": 0.2568019, "surface": 0.2073695, "front": 0.1521446, "peak": 0.1798193},
+        {"time": 55, "travel": 1.3874159, "lift": 0, "carried": 0.3218241, "surface": 0.2622388, "front": 0.1918826, "peak": 0.2131662},
+        {"time": 58, "travel": 1.4505345, "lift": 0.069, "carried": 0.3152086, "surface": 0.2579401, "front": 0.1992588, "peak": 0.2131582},
+        {"time": 62, "travel": 1.4973593, "lift": 0.161, "carried": 0.1600737, "surface": 0.1312604, "front": 0.1057906, "peak": 0.1224824},
+        {"time": 67, "travel": 1.5136531, "lift": 0.276, "carried": 0.1176693, "surface": 0.096409, "front": 0.0857386, "peak": 0.0958225},
+        {"time": 74, "travel": 1.6277097, "lift": 0.437, "carried": 0.0251283, "surface": 0.0206052, "front": 0.0201079, "peak": 0.0343752},
+        {"time": 82, "travel": 1.9180602, "lift": 0.621, "carried": 0, "surface": 0, "front": 0, "peak": 0},
+        {"time": 91, "travel": 2.4487045, "lift": 0.828, "carried": 0, "surface": 0, "front": 0, "peak": 0},
+        {"time": 100, "travel": 3.0843419, "lift": 1, "carried": 0, "surface": 0, "front": 0, "peak": 0},
+        {"time": 115, "travel": 3.5769754, "lift": 1, "carried": 0, "surface": 0, "front": 0, "peak": 0},
+        {"time": 130, "travel": 3.5769754, "lift": 1, "carried": 0, "surface": 0, "front": 0, "peak": 0},
+        {"time": 150, "travel": 3.5769754, "lift": 1, "carried": 0, "surface": 0, "front": 0, "peak": 0},
+        {"time": 180, "travel": 3.5769754, "lift": 1, "carried": 0, "surface": 0, "front": 0, "peak": 0}
+      ]
+    }
+  },
+  "raised": {
+    "earthworks": [
+      {"time": 0, "travel": 0, "lift": 1, "carried": 0, "surface": 0},
+      {"time": 5, "travel": 0.04, "lift": 1, "carried": 0, "surface": 0},
+      {"time": 10, "travel": 0.1466667, "lift": 1, "carried": 0, "surface": 0},
+      {"time": 15, "travel": 0.32, "lift": 1, "carried": 0, "surface": 0},
+      {"time": 20, "travel": 0.56, "lift": 1, "carried": 0, "surface": 0}
+    ],
+    "field": [
+      {"time": 0, "travel": 0, "lift": 1, "carried": 0, "surface": 0},
+      {"time": 5, "travel": 0.0566667, "lift": 1, "carried": 0, "surface": 0},
+      {"time": 10, "travel": 0.2077778, "lift": 1, "carried": 0, "surface": 0},
+      {"time": 15, "travel": 0.4533333, "lift": 1, "carried": 0, "surface": 0},
+      {"time": 20, "travel": 0.7891121, "lift": 1, "carried": 0, "surface": 0}
+    ]
+  },
+  "unpaused": {
+    "earthworks-chase": {
+      "route": "/Sandpit/",
+      "errors": [],
+      "samples": [
+        {"shot": "00-ready", "ticks": 72, "hz": 30, "render": [880, 340], "travel": 0, "lift": 0.1, "clumps": 2, "volume": 0.0007838},
+        {"shot": "01-early", "ticks": 81, "hz": 30, "render": [880, 340], "travel": 0.008, "lift": 0.031, "clumps": 10, "volume": 0.0068616},
+        {"shot": "02-mid", "ticks": 98, "hz": 30, "render": [880, 340], "travel": 0.4342432, "lift": 0, "clumps": 37, "volume": 0.0845462},
+        {"shot": "03-late", "ticks": 121, "hz": 30, "render": [880, 340], "travel": 1.0509349, "lift": 0, "clumps": 88, "volume": 0.2428151},
+        {"shot": "04-lift", "ticks": 136, "hz": 30, "render": [880, 340], "travel": 1.2900533, "lift": 0.092, "clumps": 39, "volume": 0.0907098},
+        {"shot": "05-release", "ticks": 170, "hz": 30, "render": [880, 340], "travel": 2.8577116, "lift": 0.874, "clumps": 0, "volume": 0},
+        {"shot": "06-rest", "ticks": 202, "hz": 30, "render": [880, 340], "travel": 3.8931955, "lift": 1, "clumps": 0, "volume": 0}
+      ]
+    },
+    "earthworks-rim": {
+      "route": "/Sandpit/",
+      "errors": [],
+      "samples": [
+        {"shot": "00-ready", "ticks": 57, "hz": 30, "render": [880, 340], "travel": 0, "lift": 0.1, "clumps": 1, "volume": 0.0006801},
+        {"shot": "01-early", "ticks": 66, "hz": 30, "render": [880, 340], "travel": 0.0266667, "lift": 0.008, "clumps": 13, "volume": 0.0132891},
+        {"shot": "02-mid", "ticks": 83, "hz": 30, "render": [880, 340], "travel": 0.4890815, "lift": 0, "clumps": 38, "volume": 0.094478},
+        {"shot": "03-late", "ticks": 106, "hz": 30, "render": [880, 340], "travel": 1.0879026, "lift": 0, "clumps": 90, "volume": 0.2614336},
+        {"shot": "04-lift", "ticks": 121, "hz": 30, "render": [880, 340], "travel": 1.3522708, "lift": 0.23, "clumps": 31, "volume": 0.085734},
+        {"shot": "05-release", "ticks": 154, "hz": 30, "render": [880, 340], "travel": 2.7688854, "lift": 0.989, "clumps": 0, "volume": 0},
+        {"shot": "06-rest", "ticks": 184, "hz": 30, "render": [880, 340], "travel": 3.6761148, "lift": 1, "clumps": 0, "volume": 0}
+      ]
+    },
+    "field-chase": {
+      "route": "/Sandpit/field/",
+      "errors": [],
+      "samples": [
+        {"shot": "00-ready", "ticks": 48, "hz": 30, "render": [794, 342], "travel": 0, "lift": 0.19, "clumps": 0, "volume": 0},
+        {"shot": "01-early", "ticks": 57, "hz": 30, "render": [794, 342], "travel": 0.0566667, "lift": 0.0916667, "clumps": 26, "volume": 0.0039622},
+        {"shot": "02-mid", "ticks": 74, "hz": 30, "render": [794, 342], "travel": 0.8665162, "lift": 0, "clumps": 128, "volume": 0.2044244},
+        {"shot": "03-late", "ticks": 97, "hz": 30, "render": [710, 306], "travel": 2.1607686, "lift": 0, "clumps": 238, "volume": 0.5765825},
+        {"shot": "04-lift", "ticks": 112, "hz": 30, "render": [710, 306], "travel": 2.7742728, "lift": 0.2163333, "clumps": 243, "volume": 0.6072179},
+        {"shot": "05-release", "ticks": 145, "hz": 30, "render": [710, 306], "travel": 1.4573175, "lift": 0.8653333, "clumps": 121, "volume": 0.3227204},
+        {"shot": "06-rest", "ticks": 175, "hz": 30, "render": [627, 270], "travel": 0.6636432, "lift": 0.944, "clumps": 10, "volume": 0.0114924}
+      ]
+    },
+    "field-rim": {
+      "route": "/Sandpit/field/",
+      "errors": [],
+      "samples": [
+        {"shot": "00-ready", "ticks": 52, "hz": 30, "render": [794, 342], "travel": 0, "lift": 0.19, "clumps": 0, "volume": 0},
+        {"shot": "01-early", "ticks": 61, "hz": 30, "render": [794, 342], "travel": 0.0566667, "lift": 0.0916667, "clumps": 26, "volume": 0.0039622},
+        {"shot": "02-mid", "ticks": 78, "hz": 30, "render": [794, 342], "travel": 0.8665633, "lift": 0, "clumps": 128, "volume": 0.2042264},
+        {"shot": "03-late", "ticks": 101, "hz": 30, "render": [710, 306], "travel": 2.1608771, "lift": 0, "clumps": 244, "volume": 0.5732558},
+        {"shot": "04-lift", "ticks": 116, "hz": 30, "render": [710, 306], "travel": 2.6850056, "lift": 0.2163333, "clumps": 246, "volume": 0.5875142},
+        {"shot": "05-release", "ticks": 149, "hz": 30, "render": [710, 306], "travel": 1.2201202, "lift": 0.8653333, "clumps": 113, "volume": 0.3107362},
+        {"shot": "06-rest", "ticks": 181, "hz": 30, "render": [627, 270], "travel": 0.4080172, "lift": 0.944, "clumps": 5, "volume": 0.0086622}
+      ]
+    }
+  },
+  "dual_stick": {
+    "earthworks-phone": {
+      "pressed": {"drive": 0.9743590454955201, "turn": 0, "lift": -0.9743590454955201, "side": 0, "dig": 0, "dump": 0, "feather": 0},
+      "released": {"drive": 0, "turn": 0, "lift": 0, "side": 0, "dig": 0, "dump": 0, "feather": 0},
+      "samples": [
+        {"tick": 87, "travel": 0.3066087, "lift": 0, "carried": 0.0666784, "surface": 0.0546763},
+        {"tick": 113, "travel": 1.0093132, "lift": 0, "carried": 0.2267088, "surface": 0.1855731},
+        {"tick": 122, "travel": 1.2498428, "lift": 0, "carried": 0.2427742, "surface": 0.1980133},
+        {"tick": 152, "travel": 1.9337079, "lift": 0.6723077, "carried": 0, "surface": 0},
+        {"tick": 176, "travel": 3.6067651, "lift": 1, "carried": 0, "surface": 0},
+        {"tick": 276, "travel": 4.2032087, "lift": 1, "carried": 0, "surface": 0}
+      ]
+    },
+    "earthworks-landscape": {
+      "pressed": {"drive": 0.9743589960951411, "turn": 0, "lift": -0.9743589960951411, "side": 0, "dig": 0, "dump": 0, "feather": 0},
+      "released": {"drive": 0, "turn": 0, "lift": 0, "side": 0, "dig": 0, "dump": 0, "feather": 0},
+      "samples": [
+        {"tick": 87, "travel": 0.3066087, "lift": 0, "carried": 0.0666784, "surface": 0.0546763},
+        {"tick": 113, "travel": 1.0093132, "lift": 0, "carried": 0.2267088, "surface": 0.1855731},
+        {"tick": 122, "travel": 1.2498428, "lift": 0, "carried": 0.2427742, "surface": 0.1980133},
+        {"tick": 152, "travel": 1.9337079, "lift": 0.6723077, "carried": 0, "surface": 0},
+        {"tick": 176, "travel": 3.606765, "lift": 1, "carried": 0, "surface": 0},
+        {"tick": 276, "travel": 4.2032086, "lift": 1, "carried": 0, "surface": 0}
+      ]
+    },
+    "field-phone": {
+      "pressed": {"drive": 0.9047611626931359, "steer": 0, "hy": -0.9047611626931359, "hx": 0, "reach": 0, "curl": 0},
+      "released": {"drive": 0, "steer": 0, "hy": 0, "hx": 0, "reach": 0, "curl": 0},
+      "samples": [
+        {"tick": 87, "travel": 0.4533333, "lift": 0, "carried": 0.0873934, "surface": 0.0677642},
+        {"tick": 113, "travel": 1.8203604, "lift": 0, "carried": 0.4954159, "surface": 0.3970679},
+        {"tick": 122, "travel": 2.2922434, "lift": 0, "carried": 0.5966726, "surface": 0.4600036},
+        {"tick": 152, "travel": 2.1315975, "lift": 0.5338091, "carried": 0.4073898, "surface": 0.3340596},
+        {"tick": 176, "travel": 0.6969571, "lift": 0.9608564, "carried": 0.1530922, "surface": 0.1255356},
+        {"tick": 276, "travel": 0.2314506, "lift": 0.9608564, "carried": 0, "surface": 0}
+      ]
+    },
+    "field-landscape": {
+      "pressed": {"drive": 0.9047619249454882, "steer": 0, "hy": -0.9047614203559028, "hx": 0, "reach": 0, "curl": 0},
+      "released": {"drive": 0, "steer": 0, "hy": 0, "hx": 0, "reach": 0, "curl": 0},
+      "samples": [
+        {"tick": 87, "travel": 0.4533333, "lift": 0, "carried": 0.0873934, "surface": 0.0677642},
+        {"tick": 113, "travel": 1.8203613, "lift": 0, "carried": 0.4954162, "surface": 0.3970672},
+        {"tick": 122, "travel": 2.2922446, "lift": 0, "carried": 0.5966729, "surface": 0.4599733},
+        {"tick": 152, "travel": 2.1315998, "lift": 0.5338095, "carried": 0.4576343, "surface": 0.3752601},
+        {"tick": 176, "travel": 0.6969591, "lift": 0.9608572, "carried": 0.1657824, "surface": 0.1359416},
+        {"tick": 276, "travel": 0.2314524, "lift": 0.9608572, "carried": 0, "surface": 0}
+      ]
+    }
+  },
+  "keyboard": {
+    "earthworks-long": [
+      {"tick": 72, "keys": "wk", "lift": 0, "carried": 0.0543953, "surface": 0.0446041, "front": 0.0371171},
+      {"tick": 94, "keys": "wk", "lift": 0, "carried": 0.1816575, "surface": 0.1488046, "front": 0.1048194},
+      {"tick": 115, "keys": "wk", "lift": 0, "carried": 0.3218241, "surface": 0.2622388, "front": 0.1918826},
+      {"tick": 134, "keys": "w", "lift": 0, "carried": 0.4610971, "surface": 0.3772488, "front": 0.2741352},
+      {"tick": 153, "keys": "w", "lift": 0, "carried": 0.3924451, "surface": 0.3209827, "front": 0.2393425},
+      {"tick": 177, "keys": "w", "lift": 0, "carried": 0.2185695, "surface": 0.1785864, "front": 0.1439043},
+      {"tick": 199, "keys": "w", "lift": 0, "carried": 0.1291349, "surface": 0.1058906, "front": 0.0885611},
+      {"tick": 271, "keys": "", "lift": 0, "carried": 0, "surface": 0, "front": 0}
+    ],
+    "earthworks-throttle": [
+      {"tick": 72, "keys": "w", "lift": 0.1, "carried": 0.0090476, "surface": 0.0074191, "front": 0.0062996},
+      {"tick": 90, "keys": "w", "lift": 0.1, "carried": 0.0485293, "surface": 0.039794, "front": 0.032588},
+      {"tick": 100, "keys": "w", "lift": 0.1, "carried": 0.0635702, "surface": 0.0521276, "front": 0.0432623},
+      {"tick": 110, "keys": "w", "lift": 0.1, "carried": 0.0689203, "surface": 0.0564334, "front": 0.0455163},
+      {"tick": 156, "keys": "si", "lift": 1, "carried": 0, "surface": 0, "front": 0},
+      {"tick": 256, "keys": "", "lift": 1, "carried": 0, "surface": 0, "front": 0}
+    ],
+    "earthworks-steer": [
+      {"tick": 78, "keys": "wk", "lift": 0, "carried": 0.0904354, "surface": 0.074157, "front": 0.0592656},
+      {"tick": 96, "keys": "wka", "lift": 0, "carried": 0.175102, "surface": 0.1435837, "front": 0.0974378},
+      {"tick": 118, "keys": "wkd", "lift": 0, "carried": 0.2097482, "surface": 0.1705033, "front": 0.1000673},
+      {"tick": 158, "keys": "si", "lift": 0.92, "carried": 0, "surface": 0, "front": 0},
+      {"tick": 258, "keys": "", "lift": 0.92, "carried": 0, "surface": 0, "front": 0}
+    ],
+    "earthworks-stop": [
+      {"tick": 74, "keys": "wk", "lift": 0, "carried": 0.0672265, "surface": 0.0523325, "front": 0.0428327},
+      {"tick": 99, "keys": "wk", "lift": 0, "carried": 0.2284716, "surface": 0.1798111, "front": 0.1301856},
+      {"tick": 105, "keys": "", "lift": 0, "carried": 0.2155069, "surface": 0.1729015, "front": 0.1362427},
+      {"tick": 130, "keys": "", "lift": 0, "carried": 0.0218394, "surface": 0.0179019, "front": 0.0138754},
+      {"tick": 155, "keys": "", "lift": 0, "carried": 0.0016002, "surface": 0.0013121, "front": 0.0009611},
+      {"tick": 205, "keys": "i", "lift": 1, "carried": 0, "surface": 0, "front": 0},
+      {"tick": 250, "keys": "", "lift": 1, "carried": 0, "surface": 0, "front": 0}
+    ],
+    "earthworks-drop": [
+      {"tick": 100, "keys": "i", "lift": 1, "carried": 0, "surface": 0, "front": 0},
+      {"tick": 106, "keys": "w", "lift": 1, "carried": 0, "surface": 0, "front": 0},
+      {"tick": 127, "keys": "wk", "lift": 0.517, "carried": 0, "surface": 0, "front": 0},
+      {"tick": 139, "keys": "wk", "lift": 0.241, "carried": 0, "surface": 0, "front": 0},
+      {"tick": 149, "keys": "wk", "lift": 0.011, "carried": 0, "surface": 0, "front": 0},
+      {"tick": 194, "keys": "si", "lift": 1, "carried": 0, "surface": 0, "front": 0},
+      {"tick": 264, "keys": "", "lift": 1, "carried": 0, "surface": 0, "front": 0}
+    ],
+    "earthworks-yard1": [
+      {"tick": 78, "keys": "wk", "lift": 0, "carried": 0.1307153, "surface": 0.1071853, "front": 0.0845124},
+      {"tick": 100, "keys": "wk", "lift": 0, "carried": 0.2968073, "surface": 0.2355982, "front": 0.1665555},
+      {"tick": 116, "keys": "wk", "lift": 0, "carried": 0.4082055, "surface": 0.3240997, "front": 0.2294458},
+      {"tick": 150, "keys": "si", "lift": 0.782, "carried": 0, "surface": 0, "front": 0},
+      {"tick": 170, "keys": "si", "lift": 1, "carried": 0, "surface": 0, "front": 0},
+      {"tick": 250, "keys": "", "lift": 1, "carried": 0, "surface": 0, "front": 0}
+    ],
+    "earthworks-yard2": [
+      {"tick": 78, "keys": "wk", "lift": 0, "carried": 0.0919526, "surface": 0.0754011, "front": 0.0601615},
+      {"tick": 100, "keys": "wk", "lift": 0, "carried": 0.2433405, "surface": 0.1971219, "front": 0.1400831},
+      {"tick": 116, "keys": "wk", "lift": 0, "carried": 0.322485, "surface": 0.2641907, "front": 0.1909213},
+      {"tick": 150, "keys": "si", "lift": 0.782, "carried": 0, "surface": 0, "front": 0},
+      {"tick": 170, "keys": "si", "lift": 1, "carried": 0, "surface": 0, "front": 0},
+      {"tick": 250, "keys": "", "lift": 1, "carried": 0, "surface": 0, "front": 0}
+    ],
+    "field-long": [
+      {"tick": 72, "keys": "wk", "lift": 0, "carried": 0.0513863, "surface": 0.0411885, "front": 0.0378092},
+      {"tick": 94, "keys": "wk", "lift": 0, "carried": 0.4169402, "surface": 0.3264514, "front": 0.2913467},
+      {"tick": 115, "keys": "wk", "lift": 0, "carried": 0.6591171, "surface": 0.4463422, "front": 0.3660939},
+      {"tick": 134, "keys": "w", "lift": 0, "carried": 0.611251, "surface": 0.3556217, "front": 0.169172},
+      {"tick": 153, "keys": "w", "lift": 0, "carried": 0.6120561, "surface": 0.4519028, "front": 0.2791514},
+      {"tick": 177, "keys": "w", "lift": 0, "carried": 0.1590977, "surface": 0.1304601, "front": 0.0551125},
+      {"tick": 199, "keys": "w", "lift": 0, "carried": 0.0086668, "surface": 0.0071067, "front": 0.0001221},
+      {"tick": 271, "keys": "", "lift": 0, "carried": 0, "surface": 0, "front": 0}
+    ],
+    "field-throttle": [
+      {"tick": 72, "keys": "w", "lift": 0.19, "carried": 0.0047378, "surface": 0.0021571, "front": 0.0019101},
+      {"tick": 90, "keys": "w", "lift": 0.19, "carried": 0.1147515, "surface": 0.0840617, "front": 0.074308},
+      {"tick": 100, "keys": "w", "lift": 0.19, "carried": 0.1746323, "surface": 0.1321361, "front": 0.1090695},
+      {"tick": 110, "keys": "w", "lift": 0.19, "carried": 0.2118992, "surface": 0.1592465, "front": 0.1110732},
+      {"tick": 156, "keys": "si", "lift": 1, "carried": 0.0389306, "surface": 0.0319231, "front": 0.0014272},
+      {"tick": 256, "keys": "", "lift": 1, "carried": 0, "surface": 0, "front": 0}
+    ],
+    "field-steer": [
+      {"tick": 78, "keys": "wk", "lift": 0, "carried": 0.1381186, "surface": 0.1063596, "front": 0.0969258},
+      {"tick": 96, "keys": "wka", "lift": 0, "carried": 0.3446954, "surface": 0.1447088, "front": 0.0610434},
+      {"tick": 118, "keys": "wkd", "lift": 0, "carried": 0.1638949, "surface": 0.1049893, "front": 0.0647496},
+      {"tick": 158, "keys": "si", "lift": 0.7866667, "carried": 0.0029019, "surface": 0.0023796, "front": 0.0010278},
+      {"tick": 258, "keys": "", "lift": 0.7866667, "carried": 0, "surface": 0, "front": 0}
+    ],
+    "field-stop": [
+      {"tick": 74, "keys": "wk", "lift": 0, "carried": 0.0757667, "surface": 0.0605554, "front": 0.0557055},
+      {"tick": 99, "keys": "wk", "lift": 0, "carried": 0.5002641, "surface": 0.3918742, "front": 0.3516276},
+      {"tick": 105, "keys": "", "lift": 0, "carried": 0.5344051, "surface": 0.43708, "front": 0.3951232},
+      {"tick": 130, "keys": "", "lift": 0, "carried": 0.3543454, "surface": 0.2905633, "front": 0.2209248},
+      {"tick": 155, "keys": "", "lift": 0, "carried": 0.1732183, "surface": 0.142039, "front": 0.0630699},
+      {"tick": 205, "keys": "i", "lift": 0.9833333, "carried": 0, "surface": 0, "front": 0},
+      {"tick": 250, "keys": "", "lift": 0.9833333, "carried": 0, "surface": 0, "front": 0}
+    ],
+    "field-drop": [
+      {"tick": 100, "keys": "i", "lift": 0.9766667, "carried": 0, "surface": 0, "front": 0},
+      {"tick": 106, "keys": "w", "lift": 0.9766667, "carried": 0, "surface": 0, "front": 0},
+      {"tick": 127, "keys": "wk", "lift": 0.5636667, "carried": 0, "surface": 0, "front": 0},
+      {"tick": 139, "keys": "wk", "lift": 0.3276667, "carried": 0.0004851, "surface": 0, "front": 0},
+      {"tick": 149, "keys": "wk", "lift": 0.131, "carried": 0.0144006, "surface": 0.0066821, "front": 0.0063117},
+      {"tick": 194, "keys": "si", "lift": 1, "carried": 0.0055929, "surface": 0.0045862, "front": 0.0003216},
+      {"tick": 264, "keys": "", "lift": 1, "carried": 0, "surface": 0, "front": 0}
+    ],
+    "field-yard1": [
+      {"tick": 78, "keys": "wk", "lift": 0, "carried": 0.139073, "surface": 0.1101678, "front": 0.1005511},
+      {"tick": 100, "keys": "wk", "lift": 0, "carried": 0.5344592, "surface": 0.4159214, "front": 0.3775054},
+      {"tick": 116, "keys": "wk", "lift": 0, "carried": 0.6854836, "surface": 0.4947842, "front": 0.4240424},
+      {"tick": 150, "keys": "si", "lift": 0.6686667, "carried": 0.2636996, "surface": 0.2162337, "front": 0.0484017},
+      {"tick": 170, "keys": "si", "lift": 1, "carried": 0.0217837, "surface": 0.0178627, "front": 0},
+      {"tick": 250, "keys": "", "lift": 1, "carried": 0, "surface": 0, "front": 0}
+    ],
+    "field-yard2": [
+      {"tick": 78, "keys": "wk", "lift": 0, "carried": 0.138111, "surface": 0.1063457, "front": 0.0969126},
+      {"tick": 100, "keys": "wk", "lift": 0, "carried": 0.5160633, "surface": 0.4082861, "front": 0.3615886},
+      {"tick": 116, "keys": "wk", "lift": 0, "carried": 0.6691188, "surface": 0.4358129, "front": 0.3514036},
+      {"tick": 150, "keys": "si", "lift": 0.6686667, "carried": 0.2485468, "surface": 0.2038084, "front": 0.068547},
+      {"tick": 170, "keys": "si", "lift": 1, "carried": 0.0613958, "surface": 0.0503445, "front": 1e-06},
+      {"tick": 250, "keys": "", "lift": 1, "carried": 0, "surface": 0, "front": 0}
+    ]
+  }
+}

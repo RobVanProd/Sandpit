@@ -98,7 +98,7 @@ VISIBILITY = """field => {
 
 
 def drive(browser, root, out, field, view, *, software=False, baseline=False, raised=False):
-    file = root / ("field/index.html" if field else "index.html")
+    file = root.resolve() / ("field/index.html" if field else "index.html")
     page, errors = new_page(browser, file, qa=True, software=software)
     start(page, field)
     qa = "sandpitQA" if field else "sandpitTest"

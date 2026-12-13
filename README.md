@@ -4,7 +4,7 @@
 
 A pixel-art RC construction toy for the browser. Open **index.html** for Earthworks or **field/index.html** for the Field Simulator shown in the gameplay trailer. Each edition has its own controls in the game. Each game fits in one file and works offline. The hosted version can also use two Google Fonts.
 
-[Graphics review, matched drives and performance results](verification/debut/README.md)
+[Graphics review, matched drives and performance results](verification/debut/README.md) · [Dozer push comparison and tests](verification/push/README.md)
 
 ![Sandpit at the pit rim](verification/debut/earthworks.png)
 
