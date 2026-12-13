@@ -2650,6 +2650,7 @@ vec3 groundColor(vec2 st, vec3 n, vec3 sun, vec3 strata, vec4 bed,
   float wet = max(edge, clamp(bed.b * .98 + max(0.,bed.g) * 1.2, 0., 1.));
   float moisture = smoothstep(.025,.95, wet + (clods.r-.5) * wet * .19);
   float traffic = clamp(bed.a, 0., 1.);
+  float spoil = max(0., -bed.a);
   float loose = (1.-moisture) * (1.-dense) * (1.-strata.b);
   float crest = clamp(.22 + P.y * .19 + (mineral.r-.5)*.37 + (mineral.g-.5)*.21, 0., 1.);
   vec3 sand = mix(vec3(.866,.621,.345), vec3(1.,.838,.558), crest);
@@ -2684,7 +2685,10 @@ vec3 groundColor(vec2 st, vec3 n, vec3 sun, vec3 strata, vec4 bed,
   // physical rut instead of undersampling individual cleat edges.
   float print = texture(treadMap, st).r - 128./255.;
   float groove = 1. - traffic * mix(.19,.075,close) - dense * .056;
-  base *= groove + close * print * (1. - strata.b) * .95;
+  base *= groove + close * print * (1. - strata.b) * .95 * (1. - spoil);
+  // Warm broken faces and pale grains catch the leading edge of the cut.
+  base *= 1. - vec3(.22,.33,.39) * spoil;
+  base += vec3(1.,.88,.65) * spoil * (.24 * (clods.b-.5) + .28 * (grit.r-.5));
   float bend = clamp(relief.x*1.72, -.083,.19);
   float sunlight = dot(n, sun);
   vec3 sky = mix(vec3(.51,.451,.469), vec3(.631,.592,.592), n.y);
@@ -2877,6 +2881,58 @@ if(M==8){
       if (gl) {
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      }
+      // Blade parcels can occupy the same patch while rolling. Resolve their
+      // near-ground volume into one continuous surface for the draw and shadow
+      // passes. The remaining fraction stays in the individual tumbling grains.
+      const bladeDepth = new Float32Array(NX * NZ), bladeShare = new Float32Array(grainLimit);
+      function bladeWeight(d) {
+        // A quadratic B-spline at twice the grid spacing, normalized per axis.
+        const t = .5 * Math.abs(d);
+        return t < .5 ? .5 * (.75 - t*t) : .25 * (1.5 - t) ** 2;
+      }
+      function buildWindrow() {
+        bladeDepth.fill(0);
+        for (let k = 0; k < grainClumps.length; k++) {
+          const p = grainClumps[k];
+          bladeShare[k] = 0;
+          if (p.kind !== "blade") continue;
+          const gap = p.y - sample(h, p.x, p.z) - p.radius;
+          // Over the first 6–24 mm of clearance, smoothly return flying clods to full size.
+          const t = clamp((.24 - gap) / .18, 0, 1);
+          if (!t) continue;
+          bladeShare[k] = .82 * t * t * (3 - 2*t);  // Keep at least 18% in tumbling facets.
+          const amount = (p.volume / area) * bladeShare[k];
+          const x = (p.x + W / 2) / dx, z = (p.z + D / 2) / dz;
+          const u = Math.floor(x), v = Math.floor(z);
+          // Fold out-of-bounds taps into the bank to keep their volume at the rim.
+          for (let j = v - 2; j <= v + 3; j++) {
+            const row = clamp(j, 0, NZ - 1) * NX, depth = amount * bladeWeight(z - j);
+            for (let i = u - 2; i <= u + 3; i++)
+              bladeDepth[row + clamp(i, 0, NX - 1)] += depth * bladeWeight(x - i);
+          }
+        }
+      }
+      function windrowY(p, share) {
+        const top = sample(h, p.x, p.z) + sample(bladeDepth, p.x, p.z) + .09 * p.radius;
+        return mix(p.y, Math.max(p.y, top), Math.min(1, 3 * share));
+      }
+      // Emphasize the first thin layer of crumbs. Settled soil retains a softer
+      // mark based on the actual transported layer, even below its original grade.
+      function spoilMark(i) {
+        return Math.min(1, Math.sqrt(bladeDepth[i] * 10) + Math.min(.5, 2 * movedDepth[i]));
+      }
+      // Apply after shoreline extrapolation. Subtracting the rise from the
+      // displayed water depth holds the free surface at its original level.
+      function packWindrow(packed) {
+        for (let i = 0; i < bladeDepth.length; i++) {
+          const rise = bladeDepth[i];
+          if (!rise && !movedDepth[i]) continue;
+          packed[4*i] += rise;
+          packed[4*i+1] -= rise;
+          // The signed surface mark distinguishes loose spoil from positive ruts.
+          packed[4*i+3] = mix(packed[4*i+3], -1, spoilMark(i));
+        }
       }
       function newFill(i) {
         return clamp((h[i] - initial[i]) * 2, 0, 1);
@@ -3941,8 +3997,8 @@ if(M==8){
         ];
         return colors.map((c, i) => mix(c, [.68, .65, .55][i], amount * .68) * tone);
       }
-      function earthClod(p) {
-        const volume = Math.max(0, p.volume);
+      function earthClod(p, share = 0) {
+        const volume = Math.max(0, p.volume) * (1 - share), height = share ? windrowY(p, share) : p.y;
         if (volume < 1e-7) return;
         const moisture = clamp(p.moisture ?? sample(wet, p.x, p.z), 0, 1);
         const angle = p.spin ?? 0;
@@ -3953,12 +4009,13 @@ if(M==8){
         for (let part = 0, count = split ? 2 : 1; part < count; part++) {
           const fraction = split ? (part ? .37 : .63) : 1;
           const variant = part ? 1.98 - tone : tone;
-          const ink = earthGrainColor(moisture, dry ? mix(1, variant, .35) : variant, p.material);
+          const chip = dry && p.kind !== "blade";
+          const ink = earthGrainColor(moisture, chip ? mix(1, variant, .35) : variant, p.material);
           const spin = dry ? tangent + (part ? -.22 : .18) : angle;
-          const settled = Math.abs(p.vy) < .06, squash = (settled ? .65 : 1) * (dry ? .62 : 1);
+          const settled = Math.abs(p.vy) < .06, squash = (settled ? .65 : 1) * (chip ? .62 : 1);
           const ring = earthGrainRing.map(([a, b], i) => {
             const radius = .95 + .14 * Math.sin(i * 5.3 + variant * 18);
-            return [a * radius * (dry ? .84 : 1.08 + moisture * .16), squash * .15 * Math.sin(i * 7), b * radius * (dry ? 1.65 : 1)];
+            return [a * radius * (chip ? .84 : 1.08 + moisture * .16), squash * .15 * Math.sin(i * 7), b * radius * (chip ? 1.65 : 1)];
           });
           const apex = [.19, squash * (.73 + .17 * moisture), -.13];
           const foot = [-.18, -squash * .63, .11];
@@ -3985,12 +4042,14 @@ if(M==8){
           : 0;
         for (let part = 0; part < grains.length; part++) {
           const { ink, vertices } = grains[part];
+          const top = p.kind === "blade" ? ink.map(c => c * 1.13) : ink;
+          const base = p.kind === "blade" ? ink.map(c => c * .83) : ink;
           const side = reach * (part ? .63 : -.37);
-          const points = vertices.map(([x, y, z]) => [x + p.x + side * axis[0], y + p.y, z + p.z + side * axis[2]]);
+          const points = vertices.map(([x, y, z]) => [x + p.x + side * axis[0], y + height, z + p.z + side * axis[2]]);
           for (let i = 0; i < 5; i++) {
             const j = (i + 1) % 5;
-            face([points[j], points[i], points[5]], ink, dry ? 11 : 10);
-            face([points[i], points[j], points[6]], ink, dry ? 11 : 10);
+            face([points[j], points[i], points[5]], top, dry ? 11 : 10);
+            face([points[i], points[j], points[6]], base, dry ? 11 : 10);
           }
         }
       }
@@ -3999,7 +4058,7 @@ if(M==8){
         const list = typeof grainClumps === "undefined" ? [] : grainClumps;
         if (list.length === 0 && grainMesh.count === 0) return;
         if (list.length && clock === grainClock && grainMesh.count) return;
-        for (const p of list) earthClod(p);
+        for (let k = 0; k < list.length; k++) earthClod(list[k], bladeShare[k]);
         upload(grainMesh);
         grainClock = clock;
       }
@@ -4739,7 +4798,8 @@ if(M==8){
         for (let k = 0; k < waterCount; k++) {
           const i = waterIndices[k], p = swGrid[i];
           if (p[12] === frameNumber) continue;
-          const x = xx(i), z = zz(i), d = pixels[4 * i + 1], y = h[i] + d + .003;
+          const x = xx(i), z = zz(i), y = h[i] + pixels[4 * i + 1] + .003,
+            d = pixels[4 * i + 1] - bladeDepth[i];
           swProject(x, y, z, p);
           p[4] = d * p[3];
           p[5] = Math.sin(z * 8 - x * 2.3 + Math.sin(x * 4 + z * 2) - clock * 1.7) * p[3];
@@ -4762,11 +4822,12 @@ if(M==8){
               k = Math.min(NX - 1, u);
             let i = k + j * NX;
             const point = swGrid[i], x = xx(i), z = zz(i);
-            swProject(x, h[i], z, point);
+            const height = h[i] + bladeDepth[i];
+            swProject(x, height, z, point);
             if (!swDepthOnly) {
               point[4] = x * point[3];
               point[5] = z * point[3];
-              swLightProject(x, h[i], z, point);
+              swLightProject(x, height, z, point);
             }
           }
         for (let j = 0; j < NZ - 1; j += 2)
@@ -4780,8 +4841,9 @@ if(M==8){
                 z = zz(i),
                 v = Math.min(1, wet[i] * 0.87);
               swMat = 8;
-              let nx = -(h[ir] - h[i]) / (dx * 2),
-                nz = -(h[ib] - h[i]) / (dz * 2);
+              const height = h[i] + bladeDepth[i], spoil = spoilMark(i);
+              let nx = -(h[ir] + bladeDepth[ir] - height) / (dx * 2),
+                nz = -(h[ib] + bladeDepth[ib] - height) / (dz * 2);
               swIllum =
                 (0.54 +
                   0.45 *
@@ -4797,7 +4859,7 @@ if(M==8){
               const band = stratum > .79 ? cut * 8 : 0;
               swCol = [mix(230, 143, v), mix(187, 113, v), mix(121, 77, v)].map((c, j) =>
                 mix(mix(mix(c, [168, 122, 77][j], loam * .72), [168, 158, 132][j], gravel * .76), [124, 122, 109][j], rock * .88) +
-                relief - band + (1-v*.67)*newFill(i)*[16,10,3][j]
+                relief - band + (1-v*.67)*newFill(i)*[16,10,3][j] - spoil*[29,46,42][j]
               );
             }
             swTri(swGrid[i], swGrid[ir], swGrid[ib], depthBias, treadMarks);
@@ -4913,6 +4975,16 @@ if(M==8){
         }
         const s = Math.sin(r.yaw),
           c = Math.cos(r.yaw);
+        // A higher shoulder view keeps the cutting edge and its windrow in sight.
+        if (active === 0) {
+          const x = r.x - s * 1.9 - c * 5.5,
+            z = r.z - c * 1.9 + s * 5.5;
+          return {
+            e: [x, Math.max(r.y + 6.6, sample(h, x, z) + 1.3), z],
+            t: [r.x + s * 1.18, r.y + 0.63, r.z + c * 1.18],
+            f: Math.max(0.622, 2 * Math.atan(0.42 / a)),
+          };
+        }
         let x = r.x - s * 5.5 + c,
           z = r.z - c * 5.5 - s;
         for (let j = 0; j < rigs.length; j++) {
@@ -5001,7 +5073,10 @@ if(M==8){
         updateCamera(dt);
         let w = glCanvas.width,
           hh = glCanvas.height;
-        if (fieldDirty) treadMarks.update(water);
+        if (fieldDirty) {
+          treadMarks.update(water);
+          buildWindrow();
+        }
         if (gl && fieldDirty) {
           const exposed = typeof groundLoam !== "undefined";
           for (let i = 0; i < NN; i++) {
@@ -5021,6 +5096,7 @@ if(M==8){
             soilPixels[i * 4 + 3] = Math.round(127.5 * (1 + pack[i] - newFill(i)));
           }
           prepareWater(water, pixels);
+          packWindrow(pixels);
           gl.activeTexture(gl.TEXTURE0);
           gl.bindTexture(gl.TEXTURE_2D, fieldTex);
           gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, NX, NZ, gl.RGBA, gl.FLOAT, pixels);
