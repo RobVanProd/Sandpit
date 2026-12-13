@@ -4571,10 +4571,12 @@ if(M==8){
           y1 = b[1],
           x2 = c[0],
           y2 = c[1];
-        let l = Math.max(0, Math.floor(Math.min(x0, x1, x2))),
-          r = Math.min(swWidth - 1, Math.ceil(Math.max(x0, x1, x2))),
-          t = Math.max(0, Math.floor(Math.min(y0, y1, y2))),
-          bot = Math.min(swHeight - 1, Math.ceil(Math.max(y0, y1, y2)));
+        // Only pixels whose centers are inside the projected bounds can pass
+        // the barycentric test. Many distant leaves and tread faces hit none.
+        const l = Math.max(0, Math.ceil(Math.min(x0, x1, x2) - .5)),
+          r = Math.min(swWidth - 1, Math.floor(Math.max(x0, x1, x2) - .5)),
+          t = Math.max(0, Math.ceil(Math.min(y0, y1, y2) - .5)),
+          bot = Math.min(swHeight - 1, Math.floor(Math.max(y0, y1, y2) - .5));
         if (l > r || t > bot) return;
         let det = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2);
         if (Math.abs(det) < 0.02) return;
@@ -4618,7 +4620,22 @@ if(M==8){
         for (let y = t; y <= bot; y++) {
           let u = du * (l + 0.5 - x2) + su * (y + 0.5 - y2),
             v = dv * (l + 0.5 - x2) + sv * (y + 0.5 - y2);
-          for (let x = l; x <= r; x++, u += du, v += dv) {
+          let first = l, last = r;
+          if (r - l > 24) {
+            // Long narrow planks and fence rails cover a fraction of their
+            // bounding box. Clip each row against the three linear weights.
+            const dw = -du - dv, w = 1 - u - v;
+            if (du > 0) first = Math.max(first, l + Math.floor(-u / du));
+            if (du < 0) last = Math.min(last, l + Math.ceil(-u / du));
+            if (dv > 0) first = Math.max(first, l + Math.floor(-v / dv));
+            if (dv < 0) last = Math.min(last, l + Math.ceil(-v / dv));
+            if (dw > 0) first = Math.max(first, l + Math.floor(-w / dw));
+            if (dw < 0) last = Math.min(last, l + Math.ceil(-w / dw));
+            if (first > last) continue;
+            u += (first - l) * du;
+            v += (first - l) * dv;
+          }
+          for (let x = first; x <= last; x++, u += du, v += dv) {
             if (u < 0 || v < 0 || u + v > 1) continue;
             const i = y * swWidth + x,
               z = baseDepth + u * z0 + v * z1;
@@ -4694,6 +4711,13 @@ if(M==8){
           swProject(f[i + 10], f[i + 11], f[i + 12], swB);
           swProject(f[i + 20], f[i + 21], f[i + 22], swC);
           if (!swDepthOnly) {
+            // In chase view most of the yard is off screen. Skip its color
+            // and light projections while keeping every caster in the sun map.
+            if (swA[3] <= 0 || swB[3] <= 0 || swC[3] <= 0 ||
+                Math.max(swA[0], swB[0], swC[0]) < .5 ||
+                Math.max(swA[1], swB[1], swC[1]) < .5 ||
+                Math.min(swA[0], swB[0], swC[0]) > swWidth - .5 ||
+                Math.min(swA[1], swB[1], swC[1]) > swHeight - .5) continue;
             swMat = f[i + 9];
             let s = Math.max(-0.18, -0.69 * f[i + 3] + 0.62 * f[i + 4] - 0.4 * f[i + 5]);
             swIllum = swMat === 5 ? .97 : swMat === 6 ? .91 : swMat === 4 ? .66 + s * .46 :
