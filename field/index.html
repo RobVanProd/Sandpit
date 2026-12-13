@@ -1171,8 +1171,6 @@ uniform int mode;uniform vec3 eye;uniform sampler2D soil,geology;uniform highp s
 const vec3 sun=vec3(-.68,.56,-.47);
 float bayer(){int a[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);return float(a[(int(gl_FragCoord.x)&3)+(int(gl_FragCoord.y)&3)*4])/16.;}
 float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
-float quant(float x,float levels,float b){return floor(x*levels+b)/levels;}
 vec2 uv(vec2 p){return (p/.2222222222+vec2(72.,48.)+.5)/vec2(145.,97.);}
 float shadowTap(ivec2 texel, ivec2 size, float receiverDepth) {
   if (any(lessThan(texel, ivec2(0))) || any(greaterThanEqual(texel, size))) return 1.;
@@ -1265,6 +1263,82 @@ vec3 groundColor(vec2 st, vec3 n, vec3 sun, vec3 strata, vec4 bed,
   c += vec3(.168,.183,.165) * pow(film, 15.) * moisture * visibleSun * (.4 + grit.g);
   return c;
 }
+// Wood runs along the boards. Grass, paving and foliage get cooler as
+// they recede past the rim, keeping the warm pit in the foreground.
+vec3 garden(vec3 base, vec3 n, vec3 sun, float lit, int mat) {
+  vec2 p = P.xz, outside = abs(p) - vec2(16.,10.667);
+  float margin = max(outside.x, outside.y);
+  float gain = 1.;
+  if (mat == 1) {
+    vec2 board = abs(n.y) > .6 ? (outside.x>outside.y ? p.yx : p) :
+                 vec2(abs(n.z)>.6 ? P.x : P.z, P.y);
+    if (margin > 4.) board = board.yx;
+    vec4 fibers = texture(tile, board * vec2(.63,7.) / 128.);
+    float arc = sin(board.y*36. + fibers.r*3.5 + .65*sin(board.x*2.3));
+    float streak = .085*(smoothstep(.38,.86,arc)-.3) + .16*(fibers.g-.5);
+    base += vec3(.88,.61,.38)*streak;
+    base *= vec3(1.026,1.,.968) * (.94 + .12*smoothstep(-.6,1.5,P.y));
+    if (margin>4.) base = mix(base, vec3(.645,.588,.437),.39);
+  } else if (mat == 2) {
+    vec4 broad = texture(tile, p * (.29 / 128.));
+    vec4 tufts = texture(tile, p * (5.8 / 128.));
+    float cover = .54 + (broad.r-.5)*.59 + (broad.g-.5)*.32 + (tufts.b-.5)*.29;
+    base = mix(vec3(.221,.378,.222),vec3(.641,.705,.31),cover);
+    base += vec3(.085,.077,.038) * step(.805,tufts.g);
+    gain = mix(.71,1.,smoothstep(.48,1.6,margin));
+  } else if (mat == 3) {
+    vec2 slab = p*vec2(.45,.65);
+    slab.x += mod(floor(slab.y),2.)*.5;
+    vec2 f = abs(fract(slab)-.5);
+    base *= .925 + hash(floor(slab))*.133;
+    if (max(f.x,f.y)>.48) gain = .671;
+    vec4 grit = texture(tile,p*(7.4/128.));
+    base = mix(base, vec3(.63,.626,.563),.26);
+    base += vec3((grit.r-.5)*.063+step(.87,grit.g)*.085);
+  } else if (mat == 7) {
+    vec2 plane = vec2(P.x+P.z*.74,P.y+P.z*.32);
+    vec4 leaves = texture(tile,plane*(3.2/128.));
+    base *= vec3(.82,1.035,1.141) * (.88 + .21*smoothstep(.23,.67,leaves.g));
+    base += step(.792,leaves.b)*vec3(.135,.139,.052);
+    gain = .9 + .16*smoothstep(.13,3.,P.y);
+  }
+  float diffuse = max(-.20,dot(sun,n));
+  vec3 fill = vec3(.596,.623,.667) * (.87 + .13*max(0.,n.y));
+  vec3 c = gain * base * (fill + vec3(.616,.583,.493) * diffuse * lit);
+  c += vec3(.031,.034,.033);
+  float haze = smoothstep(3.,49.,margin) * .5;
+  c = mix(c,vec3(.651,.792,.768),haze);
+  if (mat == 2) c = mix(c,vec3(.596,.736,.605),smoothstep(32.,64.,margin));
+  return c;
+}
+// The windscreen uses pane-local coordinates in the color attribute. The
+// reflection moves with the camera but the frame stays fixed on the glass.
+vec3 glazing(vec2 uv, vec3 n, float light) {
+  vec3 view = normalize(eye-P);
+  vec3 reflected = reflect(-view, n);
+  float rim = 1.-abs(dot(view, n));
+  float height = uv.y + reflected.y*.23 + reflected.x*.15;
+  vec3 c = mix(vec3(.095,.211,.244), vec3(.393,.712,.757), smoothstep(.06,.94,height));
+  c *= .78 + .22 * light;
+  float stripe = uv.x - .36*uv.y + reflected.z*.17 + reflected.x*.12;
+  float glint = step(.16,stripe)*step(stripe,.3) + .56*step(.339,stripe)*step(stripe,.38);
+  c += vec3(.126,.16,.155) * (glint + rim);
+  c *= 1. - .31 * smoothstep(.81,.88,uv.y);
+  return c;
+}
+vec3 enamel(vec3 base, vec3 n, vec3 sun, float light) {
+  float diffuse = floor(7.*smoothstep(-.21,.8,dot(n,sun))+.5)/7.;
+  vec3 fill = vec3(.619,.655,.725) * (.89 + .11*light + .039*n.y);
+  vec3 c = base * (fill + vec3(.47,.404,.317) * diffuse * light);
+  float luma = dot(base,vec3(.31,.56,.13));
+  float gloss = smoothstep(.24,.57,luma);
+  vec3 view = normalize(eye-P);
+  float spec = max(0.,dot(reflect(-sun,n),view));
+  float rim = 1. - abs(dot(view,n));
+  c += vec3(.84,.926,1.) * (.022 + .048*rim*rim);
+  c += vec3(1.,.937,.744) * (.15*pow(spec,26.) + .032*step(.72,spec)) * gloss * light;
+  return c;
+}
 void main(){
   float b=bayer();
   vec3 n=normalize(N),rgb=C;
@@ -1274,23 +1348,21 @@ void main(){
     vec2 u=uv(P.xz);
     vec2 grains=texture(soil,u).rg;
     rgb=groundColor(u,n,normalize(sun),texture(geology,u).rgb,F,grains.g,grains.r,C,shade);
+  }else if(M<1.5 || M==9.){
+    rgb = M==9. ? glazing(C.xy,n,shade) : enamel(C,n,normalize(sun),shade);
+    strength=1.;
+  }else if(M==5.){
+    rgb = C * (1.+.06*max(0.,dot(n,sun)));
+    strength=1.;
+  }else if(M==7. || M==8.){
+    float jitter=hash(floor(P.xz*35.)+floor(P.y*36.));
+    float light=max(0.,dot(n,sun));
+    rgb *= M==8. ? (.78+.25*light)*(.971+.064*jitter) : (.64+.42*light)*(.93+.13*jitter);
+    rgb *= mix(.78,1.,shade);
   }else{
-    float shadow=mix(.43,1.,shade);
-    vec2 p=P.xz;
-    float grain=hash(floor(p*17.7)),m=noise(p*.62);
-if(M>1.5&&M<2.5){vec2 wood=abs(n.z)>.6?vec2(P.x,P.y):abs(n.x)>.6?vec2(P.z,P.y):(abs(abs(P.x)-16.24)<abs(abs(P.z)-10.91)?vec2(P.z,P.x):vec2(P.x,P.z));float grainline=noise(vec2(wood.x*.94,wood.y*16.));float ring=sin(wood.y*48.+noise(wood*vec2(.24,6.))*7.);rgb*=.88+.18*step(.42,grainline)+.10*step(.77,ring)-.13*step(.82,grainline);}
-if(M>2.5&&M<3.5){float blades=hash(floor(p*9.));rgb=mix(vec3(.34,.393,.199),vec3(.55,.57,.274),quant(clamp(.26+.37*noise(p*.27)+.23*m+.14*step(.78,blades),0.,1.),6.,b));rgb+=(blades>.92?.045:blades<.08?-.033:0.);rgb*=.96+.10*noise(p*.15);}
-if(M>3.5&&M<4.5){vec2 tiles=p*vec2(.45,.65);tiles.x+=mod(floor(tiles.y),2.)*.5;vec2 f=fract(tiles);rgb*=.88+hash(floor(tiles))*.15;rgb*=min(min(f.x,1.-f.x),min(f.y,1.-f.y))<.022?.64:1.;rgb+=(grain-.5)*.06;}
-float lighting=dot(n,sun);float band=lighting>.50?1.06:lighting>-.06?.88:.66;
-if(M>6.5&&M<8.5){
- float jitter=hash(floor(P.xz*35.)+floor(P.y*36.)),dry=step(7.5,M);
- float relief=mix(.93+.13*jitter,.971+.064*jitter,dry);
- band=mix(.64+.42*max(0.,lighting),.78+.25*max(0.,lighting),dry)*relief;
- shadow=mix(.78,1.,(shadow-.43)/.57);
-}
-rgb*=band;rgb*=mix(vec3(1.),mix(vec3(.69,.68,.68),vec3(1.),(shadow-.43)/.57),smoothstep(.04,.34,lighting));if(M>4.5&&M<5.5)rgb=C*(.86+.14*b);
-strength=(M<1.5?1.:0.);}
-rgb=floor(clamp(rgb,0.,1.)*64.+b)/64.;col=vec4(rgb,1);edge=vec4(n*.5+.5,strength>.5?clamp(.98-length(P-eye)*.009,.05,.99):0.);}
+    rgb = garden(C,n,normalize(sun),shade,M==10. ? 7 : M==6. ? 0 : int(M)-1);
+  }
+  rgb=floor(clamp(rgb,0.,1.)*64.+b)/64.;col=vec4(rgb,1);edge=vec4(n*.5+.5,strength>.5?clamp(.98-length(P-eye)*.009,.05,.99):0.);}
 `;
 const sceneP=program(vertex,frag);
 const shadowP=program(vertex,`#version 300 es
@@ -1300,9 +1372,54 @@ out vec2 uv;void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);uv=p;gl_Po
 const finishP=program(screenV,`#version 300 es
 precision highp float;uniform sampler2D image,edges;in vec2 uv;out vec4 outColor;void main(){ivec2 p=ivec2(gl_FragCoord.xy),mx=textureSize(image,0)-1;vec3 c=texelFetch(image,p,0).rgb;vec4 e=texelFetch(edges,p,0);
 ivec2 off[3]=ivec2[3](ivec2(0,1),ivec2(-1,0),ivec2(1,0));float ink=0.;for(int i=0;i<3;i++){vec4 q=texelFetch(edges,clamp(p+off[i],ivec2(0),mx),0);if(q.a>0.&&q.a>e.a+.023)ink=max(ink,.77);if(q.a*e.a>0.&&distance(q.rgb,e.rgb)>.70)ink=max(ink,.36);}outColor=vec4(mix(c,vec3(.17,.159,.123),ink),1.);}`);
-const skyP=program(screenV,`#version 300 es
-precision highp float;in vec2 uv;out vec4 c;void main(){float a=uv.y*7.;float q=floor(a+mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y)*2.,4.)*.25)/7.;vec3 sky=mix(vec3(1.,.86,.62),vec3(.58,.72,.67),q);float bars=sin(uv.y*76.+sin(uv.x*13.)*.9+sin(uv.x*37.)*.28);if(bars>.77&&sin(uv.x*14.+uv.y*25.)>.15&&uv.y>.35)sky=mix(sky,vec3(.99,.88,.68),.33);c=vec4(sky,1);}`);
+const skyP = program(`#version 300 es
+precision highp float;
+uniform mat4 vp;
+out vec3 ray;
+void main() {
+  vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+  gl_Position=vec4(2.*p-1.,0.,1.);
+  mat4 unproject = inverse(vp);
+  vec4 a = unproject * vec4(gl_Position.xy,-1.,1.);
+  vec4 b = unproject * vec4(gl_Position.xy, 1.,1.);
+  ray = b.xyz*a.w - a.xyz*b.w;
+}`, `#version 300 es
+precision highp float;
+in vec3 ray;
+uniform sampler2D tile;
+uniform float height;
+out vec4 frag;
+
+float puff(float x, float radius) {
+  return sqrt(max(0., 1. - x*x/(radius*radius)));
+}
+void main() {
+  vec3 d = normalize(ray);
+  // Keep the painted tree line behind the end of the lawn in tall layouts.
+  float y = d.y + max(0.,height-3.) / 114.;
+  vec3 sky = mix(vec3(.956,.874,.714),vec3(.43,.748,.856),smoothstep(-.067,.233,y));
+  vec3 distant = vec3(.596,.736,.605);
+  if (y > -.113) {
+    vec2 heading = normalize(d.xz);
+    vec4 bank = textureLod(tile, heading*.084 + .39, 0.);
+    vec4 wisps = textureLod(tile, heading*.371 + .26, 0.);
+    float u = 18.*(.5+atan(heading.x,heading.y)*.15915494);
+    vec4 type = textureLod(tile,(vec2(mod(floor(u),18.),36.)+.5)/128.,0.);
+    float x = fract(u) - .5;
+    float base = .079 + .085*type.g;
+    float crest = max(.042*puff(x+.152,.214),.033*puff(x-.156,.244));
+    crest = max(crest, (.042+.038*type.b)*puff(x+.22*(type.a-.5),.188));
+    if (type.r>.31 && y>base && y<base+crest)
+      sky = mix(sky,vec3(1.,.952,.838), y-base<.014 ? .45 : .86);
+    float hedge = .008 + .076*bank.b + .034*wisps.b;
+    if (y<hedge) sky = mix(vec3(.567,.709,.671),vec3(.71,.8,.677),bank.a);
+    if (y<hedge-.037-.018*wisps.a) sky *= vec3(.859,.924,.895);
+    sky = mix(distant,sky,smoothstep(-.113,-.027,y));
+  } else sky = distant;
+  frag = vec4(floor(sky*38.+.5)/38.,1.);
+}`);
 function loc(p,n){return gl.getUniformLocation(p,n)}const U={};for(const n of ['vp','lightVP','model','mode','field','soil','geology','shadowMap','eye','tile','treadMap','rigs[0]'])U[n]=loc(sceneP,n);
+const skyVP=loc(skyP,"vp"), skyTile=loc(skyP,"tile"), skyHeight=loc(skyP,"height");
 const shadowU=Object.fromEntries(['vp','model','mode','field'].map(n=>[n,loc(shadowP,n)]));
 function texture(internal,w,h,fmt,type){let tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,internal,w,h,0,fmt,type,null);for(const a of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,a,gl.NEAREST);for(const a of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,a,gl.CLAMP_TO_EDGE);return tx}
 const fieldTex=texture(gl.RGBA32F,NX,NZ,gl.RGBA,gl.FLOAT),detailT=texture(gl.RGBA32F,NX,NZ,gl.RGBA,gl.FLOAT);
@@ -1347,7 +1464,12 @@ function pose(x=0,y=0,z=0,ry=0,rx=0,rz=0){let a=Math.cos(ry),b=Math.sin(ry),c=Ma
 function pt(m,p){let [x,y,z]=p;return [m[0]*x+m[4]*y+m[8]*z+m[12],m[1]*x+m[5]*y+m[9]*z+m[13],m[2]*x+m[6]*y+m[10]*z+m[14]]}
 let data=[],T=I;function local(m,fn){let old=T;T=matmul(T,m);fn();T=old}
 const rgbCache=new Map();function color(s){if(rgbCache.has(s))return rgbCache.get(s);let n=parseInt(s.slice(1),16),a=[(n>>16)/255,((n>>8)&255)/255,(n&255)/255];rgbCache.set(s,a);return a}
-function face(points,col,mat=1){let p=points.map(x=>pt(T,x)),n=unit(cross(sub(p[1],p[0]),sub(p[2],p[0]))),c=typeof col==='string'?color(col):col;for(let i=1;i<p.length-1;i++)for(let a of [p[0],p[i],p[i+1]])data.push(...a,...n,...c,mat)}
+const paneUV = [[0,0,0], [1,0,0], [1,1,0], [0,1,0]];
+const sideUV = [[0,0,0], [0,1,0], [1,1,0], [1,0,0]];
+function face(points,col,mat=1){let p=points.map(x=>pt(T,x)),n=unit(cross(sub(p[1],p[0]),sub(p[2],p[0]))),c=typeof col==='string'?color(col):col;
+ const pane=mat===9 && (points[0][1]===points[1][1] ? paneUV : sideUV);
+ for(let i=1;i<p.length-1;i++)for(const a of [0,i,i+1])data.push(...p[a],...n,...(pane ? pane[a] : c),mat)
+}
 function box(x,y,z,sx,sy,sz,col,mat=1){let a=sx/2,b=sy/2,c=sz/2,p=[[x-a,y-b,z-c],[x+a,y-b,z-c],[x+a,y+b,z-c],[x-a,y+b,z-c],[x-a,y-b,z+c],[x+a,y-b,z+c],[x+a,y+b,z+c],[x-a,y+b,z+c]];for(let o of [[0,3,2,1],[4,5,6,7],[0,4,7,3],[1,2,6,5],[3,7,6,2],[0,1,5,4]])face(o.map(i=>p[i]),col,mat)}
 function cyl(a,b,r,r2,col,n=8,mat=1){let axis=unit(sub(b,a)),u=unit(cross(axis,Math.abs(axis[1])>.91?[1,0,0]:[0,1,0])),v=cross(axis,u),lo=[],hi=[];for(let k=0;k<n;k++){let dir=add(mul(u,Math.cos(k*TAU/n)),mul(v,Math.sin(k*TAU/n)));lo.push(add(a,mul(dir,r)));hi.push(add(b,mul(dir,r2)))}for(let k=0;k<n;k++){let j=(k+1)%n;face([lo[k],lo[j],hi[j],hi[k]],col,mat)}face(lo.reverse(),col,mat);face(hi,col,mat)}
 function prism(x,width,profile,col,mat=1,capTriangles){
@@ -1402,6 +1524,9 @@ function makeTreadMarks(cellX, cellZ) {
   }
   function stamp(id, x, z, sin, cos, halfWidth, tracked) {
     const last = previous[id];
+    // One imprint per pad or lug on this machine.
+    const type = id >> 1;
+    const pitch = tracked ? .20 : TAU * (type === 1 ? .61 : .51) / 12;
     // Integrate each side separately on bends. Restart after recovery, a
     // change of leading axle or fixture placement, without drawing a bridge.
     const continuous = last && Math.hypot(x - last.x, z - last.z) < .38;
@@ -1425,7 +1550,6 @@ function makeTreadMarks(cellX, cellZ) {
         if (side > halfWidth + .05 ||
             Math.abs(along + advance * .5) > Math.abs(advance) * .5 + .043) continue;
         // Straight steel cleats and the two halves of a chevron tyre lug.
-        const pitch = tracked ? .205 : .287;
         const u = (travel + along + (tracked ? 0 : side * .53)) / pitch;
         const f = u - Math.floor(u);
         const value = side > halfWidth ? 158 : side > halfWidth - .034 ? 80 :
@@ -1695,13 +1819,17 @@ function badge(x,y,z,side){for(let k=0;k<3;k++)box(x,y+.02*k,z+.13*k,.035,.13,.0
 function stencil(x,y,z,s,code,reverse=false){const digits={'0':['111','101','101','101','111'],'1':['010','110','010','010','111'],'2':['111','001','111','100','111'],'3':['111','001','111','001','111'],'4':['101','101','111','001','001']};
  for(let a=0;a<code.length;a++)digits[code[a]].forEach((row,j)=>{for(let k=0;k<3;k++)if(row[k]==='1')box(x,y+(2-j)*s,z+(reverse?4*code.length-2-a*4-k:a*4+k)*s,.022,s,s,'#f3dfb0',6)})}
 function lampPair(width,y,z){for(let side of [-1,1]){box(side*width,y,z,.27,.22,.13,frame);box(side*width,y+.012,z+.075,.19,.13,.04,lamp,5)}}
-function cab(x,y,z,w,ht,len,col){box(x,y+.07,z,w+.1,.14,len+.11,col);box(x,y+ht*.49,z,w*.95,ht*.85,len*.94,glass);
- box(x,y+ht*.49,z+len*.478,w*.83,ht*.72,.025,'#85a9a0');for(let s of [-1,1]){for(let q of [-1,1])box(x+s*w*.49,y+ht*.52,z+q*len*.49,.09,ht,.085,frame);box(x+s*w*.48,y+ht*.49,z-.12,.062,ht*.86,.067,frame);box(x+s*w*.53,y+.27,z,.08,.08,.26,bright)}
+function cab(x,y,z,w,ht,len,col){box(x,y+.07,z,w+.1,.14,len+.11,col);box(x,y+ht*.49,z,w*.95,ht*.85,len*.94,glass,9);
+ box(x,y+ht*.49,z+len*.478,w*.83,ht*.72,.025,'#85a9a0',9);for(let s of [-1,1]){for(let q of [-1,1])box(x+s*w*.49,y+ht*.52,z+q*len*.49,.09,ht,.085,frame);box(x+s*w*.48,y+ht*.49,z-.12,.062,ht*.86,.067,frame);box(x+s*w*.53,y+.27,z,.08,.08,.26,bright)}
  box(x,y+ht,z,w+.28,.15,len+.24,col);box(x,y+ht+.08,z-.04,w*.59,.045,len*.5,bright);
  cyl([x+w*.33,y+ht+.08,z-len*.27],[x+w*.33,y+ht+.24,z-len*.27],.10,.085,'#f39c45',7,5)}
 function track(x,z,len){prism(x,.52,[[z-len*.5+.22,.08],[z+len*.5-.24,.08],[z+len*.5,.35],[z+len*.5-.13,.75],[z+len*.5-.32,.88],[z-len*.5+.30,.88],[z-len*.5,.63],[z-len*.5,.32]],rubber);
  let side=Math.sign(x),outer=x+side*.28;for(let i=0;i<5;i++){let zz=z-len*.36+i*len*.18;cyl([outer-side*.02,.45,zz],[outer+side*.075,.45,zz],i===0||i===4?.31:.24,i===0||i===4?.31:.24,cleat,10);cyl([outer+side*.076,.45,zz],[outer+side*.10,.45,zz],.11,.11,metal,7)}
  for(let k=0;k<12;k++){let zz=z-len*.42+len*.84*k/11;box(x,.86,zz,.57,.10,.105,cleat);box(outer,.14,zz,.075,.13,.09,cleat)}
+ // Carry the crossbars around the return end of the belt.
+ for(const [y,offset,tilt] of [[.20,.103,-.74],[.375,-.01,0],[.56,-.01,0],[.732,.114,.874]]){
+   local(pose(x,y,z-len*.5+offset,0,tilt),()=>box(0,0,0,.55,.091,.061,cleat))
+ }
  box(x,.96,z,.65,.10,len*.88,'#b39958')}
 function wheel(x,z,r=.57){let s=Math.sign(x);cyl([x-.22,r,z],[x+.22,r,z],r,r,rubber,14);
  for(let k=0;k<12;k++){let a=k*TAU/12;local(pose(x,r+Math.cos(a)*r,z+Math.sin(a)*r,0,a),()=>box(0,0,0,.48,.085,.145,cleat))}
@@ -1711,8 +1839,22 @@ function exhaust(x,y,z,ht){cyl([x,y,z],[x,y+ht,z],.08,.08,dark,6);cyl([x,y+ht,z]
 function rails(x,y,z,len){for(let q of [-1,1])cyl([x,y,z+q*len*.48],[x,y+.39,z+q*len*.48],.035,.035,bright,5);cyl([x,y+.39,z-len*.49],[x,y+.39,z+len*.49],.035,.035,bright,5)}
 const wheelSets={};
 for(let radius of [.51,.61,.62])for(let side of [-1,1])wheelSets[radius+','+side]=bake(()=>local(pose(-side,-radius,0),()=>wheel(side,0,radius)));
+// Rear reflectors and a small painted hazard panel on the counterweight.
+function reflectors(y, z, width) {
+  const w = width * .32, h = width * .073;
+  box(0, y, z, 2*w, 2*h, .024, "#353e39");
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 2; i++) {
+      const x = side * (i + .10) * w / 2, bar = side * w / 4.65;
+      face([[x, y+h, z-.021], [x+bar, y+h, z-.021],
+            [x+2*bar, y-h, z-.021], [x+bar, y-h, z-.021]], "#ffd36b", 5);
+    }
+    box(side * width * .423, y, z, .144*width, h*2, .037, "#3c433c");
+    box(side * width * .423, y, z-.026, .103*width, h*1.23, .024, "#f25537", 5);
+  }
+}
 const chassis=[
-bake(()=>{for(let s of [-1,1])track(s*.80,-.10,2.62);box(0,.88,-.06,1.50,.45,2.42,amber);prism(0,1.37,[[-.35,1.06],[1.23,1.06],[1.14,1.53],[.83,1.67],[-.35,1.67]],yellow);cab(0,1.13,-.65,1.17,.95,.90,amber);exhaust(-.38,1.63,.42,.48);box(0,1.34,1.19,1.06,.34,.08,frame);for(let k=0;k<7;k++)box(-.42+k*.14,1.34,1.24,.04,.28,.05,metal);for(let s of [-1,1]){vents(s*.699,1.43,.05,1);badge(s*.758,1.01,-.85,s);stencil(s*.759,1.03,-.42,.041,'01',s>0)}lampPair(.62,1.55,.99)}),
+bake(()=>{for(let s of [-1,1])track(s*.80,-.10,2.62);box(0,.88,-.06,1.50,.45,2.42,amber);reflectors(.881,-1.282,1.36);prism(0,1.37,[[-.35,1.06],[1.23,1.06],[1.14,1.53],[.83,1.67],[-.35,1.67]],yellow);cab(0,1.13,-.65,1.17,.95,.90,amber);exhaust(-.38,1.63,.42,.48);box(0,1.34,1.19,1.06,.34,.08,frame);for(let k=0;k<7;k++)box(-.42+k*.14,1.34,1.24,.04,.28,.05,metal);for(let s of [-1,1]){vents(s*.699,1.43,.05,1);badge(s*.758,1.01,-.85,s);stencil(s*.759,1.03,-.42,.041,'01',s>0)}lampPair(.62,1.55,.99)}),
 bake(()=>{box(0,.75,-.62,1.62,.50,1.67,orange);box(0,.98,-1.57,1.46,.40,.12,frame);for(let k=0;k<7;k++)box(-.51+k*.17,1.02,-1.642,.075,.24,.035,metal);for(let s of [-1,1]){box(s*.61,.85,-1.65,.15,.11,.028,'#cb6847',5);box(s*.79,1.13,-1.29,.19,.08,.22,bright)}prism(0,1.57,[[-1.62,.88],[-.90,.90],[-.67,1.35],[-1.52,1.43]],orange);cab(0,1.12,-.43,1.23,1.04,1.04,orange);exhaust(.56,1.33,-1.17,.56);for(let s of [-1,1]){box(s*.90,1.51,-.96,.61,.12,1.48,orange);vents(s*.81,1.14,-1.48,1);badge(s*.82,1.01,-.96,s);stencil(s*.824,1.04,-.65,.043,'02',s>0)}cyl([0,.53,0],[0,1.03,0],.34,.34,frame,8)}),
 bake(()=>{box(0,.69,-.06,1.73,.31,3.49,dark);box(0,1.07,1.12,1.92,.5,1.02,sage);cab(0,1.30,1.10,1.59,.83,.93,sage);box(0,.76,1.77,2.06,.22,.22,metal);box(0,1.11,1.655,.84,.28,.07,frame);lampPair(.77,1.18,1.656);for(let s of [-1,1]){box(s*.96,.98,1.22,.45,.14,1.26,sage);box(s*1.02,.76,.61,.27,.12,.52,metal);badge(s*.98,1.16,1.02,s)}exhaust(1.08,1.14,.76,.94)}),
 bake(()=>{for(let s of [-1,1])track(s*.79,0,2.58);box(0,.89,0,1.58,.27,1.74,metal);cyl([0,1.00,0],[0,1.19,0],.73,.7,dark,12)})];
@@ -1976,7 +2118,7 @@ function tree(x,z,ht,scale){let base=-.99;let bark='#796b4b';cyl([x,base,z],[x+.
  for(let i=0;i<7;i++){let a=i*2.4+random()*.4,d=ht*(.11+random()*.19)*scale,bx=x+Math.cos(a)*d,bz=z+Math.sin(a)*d,by=base+ht*(.57+random()*.29);
  cyl([x,base+ht*.40,z],[bx,by,bz],ht*.025,.07,bark,6,6);local(pose(bx,by,bz,a),()=>{let rx=ht*(.20+random()*.11)*scale,ry=ht*(.16+random()*.1),rz=rx*.78;
  let levels=[];for(let j=0;j<4;j++){let ring=[],factor=[.33,.97,.81,.23][j],raise=[-.75,-.33,.45,1][j];for(let k=0;k<8;k++){let t=k*TAU/8+j*.13,wig=.91+random()*.13;ring.push([Math.cos(t)*rx*factor*wig,ry*(raise+random()*.13),Math.sin(t)*rz*factor*wig])}levels.push(ring)}
- let tint=['#596b40','#6b7d42','#85904a','#9ba051'];for(let j=1;j<4;j++)for(let k=0;k<8;k++){let n=(k+1)%8;face([levels[j-1][n],levels[j-1][k],levels[j][k],levels[j][n]],tint[Math.min(3,j-1+(random()>.54?1:0))],6)}face(levels[3].reverse(),tint[3],6)})}}
+ let tint=['#596b40','#6b7d42','#85904a','#9ba051'];for(let j=1;j<4;j++)for(let k=0;k<8;k++){let n=(k+1)%8;face([levels[j-1][n],levels[j-1][k],levels[j][k],levels[j][n]],tint[Math.min(3,j-1+(random()>.54?1:0))],10)}face(levels[3].reverse(),tint[3],10);face(levels[0],tint[0],10)})}}
 function makeEnvironment(){seed=761922;return bake(()=>{
  box(0,-1.31,0,180,.65,180,'#87914e',3);box(26,-.947,1,10,.07,90,'#b0aa8b',4);box(-2,-.95,17.1,68,.08,6.9,'#a59b80',4);
  for(let s of [-1,1]){local(pose(0,0,s*(HZ+.24)),()=>wall(32.96));local(pose(s*(HX+.24),0,0,PI/2),()=>wall(HZ*2+.93))}
@@ -2126,7 +2268,7 @@ function render(dt){resize();cameraStep(dt);data=[];modelParts();updateMovingSoi
  gl.bindFramebuffer(gl.FRAMEBUFFER,shadowFB);gl.viewport(0,0,shadowSize,shadowSize);gl.clear(gl.DEPTH_BUFFER_BIT);
  gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(0,2);objects(shadowU,false);gl.disable(gl.POLYGON_OFFSET_FILL);
  gl.bindFramebuffer(gl.FRAMEBUFFER,mainFB);gl.viewport(0,0,renderW,renderH);gl.clearBufferfv(gl.COLOR,0,[.70,.75,.60,1]);gl.clearBufferfv(gl.COLOR,1,[.5,.5,.5,0]);gl.clear(gl.DEPTH_BUFFER_BIT);
- gl.drawBuffers([gl.COLOR_ATTACHMENT0]);gl.disable(gl.DEPTH_TEST);gl.useProgram(skyP);gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);gl.enable(gl.DEPTH_TEST);gl.useProgram(sceneP);gl.uniformMatrix4fv(U.vp,false,VP);bindTex(2,shadowTex);objects(U,true);
+ gl.drawBuffers([gl.COLOR_ATTACHMENT0]);gl.disable(gl.DEPTH_TEST);gl.useProgram(skyP);gl.uniformMatrix4fv(skyVP,false,VP);gl.uniform1i(skyTile,7);gl.uniform1f(skyHeight,cameraEye[1]);gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);gl.enable(gl.DEPTH_TEST);gl.useProgram(sceneP);gl.uniformMatrix4fv(U.vp,false,VP);bindTex(2,shadowTex);objects(U,true);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);gl.useProgram(finishP);bindTex(0,colorTex);bindTex(1,edgeTex);gl.uniform1i(loc(finishP,'image'),0);gl.uniform1i(loc(finishP,'edges'),1);gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3)}
 // Low-resolution, hand-plotted transmitter graphics; text uses a separate HUD canvas.
 function brand(){const c=$('wordmark'),g=c.getContext('2d');g.clearRect(0,0,155,32);g.fillStyle='#f6ac57';const mark=['000011000','000111100','001111110','011001111','110000011','001100000','011111000','110011100','000001110'];for(let y=0;y<mark.length;y++)for(let x=0;x<9;x++)if(mark[y][x]==='1')g.fillRect(x*3,2+y*3,3,3);

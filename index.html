@@ -2325,7 +2325,7 @@ function soilSlopeStep(dt) {
             const material = {}, tx = r.x + co * side * trackWidth + s * trailingAxle,
               tz = r.z - s * side * trackWidth + co * trailingAxle,
               q = dig(tx, tz, 0.28, moved * 0.011 * (1 + 0.6 * weight), -Infinity, false, material);
-            treadMarks?.stamp(n * 2 + (side > 0 ? 1 : 0), tx, tz, s, co, tracked ? .213 : .226, tracked);
+            treadMarks?.stamp(n * 2 + (side > 0 ? 1 : 0), tx, tz, s, co, tracked ? .235 : .226, tracked);
             wakeClump(n, tx, tz, q, material, co * side, -s * side, true);
             brush(tx, tz, 0.27, (i, w) => {
               rut[i] = Math.min(1, rut[i] + w * moved * (4 + 8 * (Math.cos(r.travel * 32) > 0.15)));
@@ -2696,7 +2696,82 @@ vec3 groundColor(vec2 st, vec3 n, vec3 sun, vec3 strata, vec4 bed,
   c += vec3(.168,.183,.165) * pow(film, 15.) * moisture * visibleSun * (.4 + grit.g);
   return c;
 }
-void main(){float d=bayer();vec3 base=C,n=normalize(N);float amb=0.;vec3 sun=normalize(vec3(-.79,.70,-.45));
+// Wood runs along the boards. Grass, paving and foliage get cooler as
+// they recede past the rim, keeping the warm pit in the foreground.
+vec3 garden(vec3 base, vec3 n, vec3 sun, float lit, int mat) {
+  vec2 p = P.xz, outside = abs(p) - vec2(13.5,10.);
+  float margin = max(outside.x, outside.y);
+  float gain = 1.;
+  if (mat == 1) {
+    vec2 board = abs(n.y) > .6 ? (outside.x>outside.y ? p.yx : p) :
+                 vec2(abs(n.z)>.6 ? P.x : P.z, P.y);
+    if (margin > 4.) board = board.yx;
+    vec4 fibers = texture(tile, board * vec2(.63,7.) / 128.);
+    float arc = sin(board.y*36. + fibers.r*3.5 + .65*sin(board.x*2.3));
+    float streak = .085*(smoothstep(.38,.86,arc)-.3) + .16*(fibers.g-.5);
+    base += vec3(.88,.61,.38)*streak;
+    base *= vec3(1.026,1.,.968) * (.94 + .12*smoothstep(-.6,1.5,P.y));
+    if (margin>4.) base = mix(base, vec3(.645,.588,.437),.39);
+  } else if (mat == 2) {
+    vec4 broad = texture(tile, p * (.29 / 128.));
+    vec4 tufts = texture(tile, p * (5.8 / 128.));
+    float cover = .54 + (broad.r-.5)*.59 + (broad.g-.5)*.32 + (tufts.b-.5)*.29;
+    base = mix(vec3(.221,.378,.222),vec3(.641,.705,.31),cover);
+    base += vec3(.085,.077,.038) * step(.805,tufts.g);
+    gain = mix(.71,1.,smoothstep(.48,1.6,margin));
+  } else if (mat == 3) {
+    vec2 slab = p / vec2(2.68,1.89) + .5;
+    slab.x -= mod(floor(slab.y),2.)*.5;
+    vec2 f = abs(fract(slab)-.5);
+    gain = max(f.x,f.y)>.466 ? .929 : 1.;
+    vec4 grit = texture(tile,p*(7.4/128.));
+    base = mix(base, vec3(.63,.626,.563),.26);
+    base += vec3((grit.r-.5)*.063+step(.87,grit.g)*.085);
+  } else if (mat == 7) {
+    vec2 plane = vec2(P.x+P.z*.74,P.y+P.z*.32);
+    vec4 leaves = texture(tile,plane*(3.2/128.));
+    base *= vec3(.82,1.035,1.141) * (.88 + .21*smoothstep(.23,.67,leaves.g));
+    base += step(.792,leaves.b)*vec3(.135,.139,.052);
+    gain = .9 + .16*smoothstep(.13,3.,P.y);
+  }
+  float diffuse = max(-.20,dot(sun,n));
+  vec3 fill = vec3(.596,.623,.667) * (.87 + .13*max(0.,n.y));
+  vec3 c = gain * base * (fill + vec3(.616,.583,.493) * diffuse * lit);
+  c += vec3(.031,.034,.033);
+  float haze = smoothstep(3.,49.,margin) * .5;
+  c = mix(c,vec3(.651,.792,.768),haze);
+  if (mat == 2) c = mix(c,vec3(.596,.736,.605),smoothstep(32.,64.,margin));
+  return c;
+}
+// The windscreen uses pane-local coordinates in the color attribute. The
+// reflection moves with the camera but the frame stays fixed on the glass.
+vec3 glazing(vec2 uv, vec3 n, float light) {
+  vec3 view = normalize(eye-P);
+  vec3 reflected = reflect(-view, n);
+  float rim = 1.-abs(dot(view, n));
+  float height = uv.y + reflected.y*.23 + reflected.x*.15;
+  vec3 c = mix(vec3(.095,.211,.244), vec3(.393,.712,.757), smoothstep(.06,.94,height));
+  c *= .78 + .22 * light;
+  float stripe = uv.x - .36*uv.y + reflected.z*.17 + reflected.x*.12;
+  float glint = step(.16,stripe)*step(stripe,.3) + .56*step(.339,stripe)*step(stripe,.38);
+  c += vec3(.126,.16,.155) * (glint + rim);
+  c *= 1. - .31 * smoothstep(.81,.88,uv.y);
+  return c;
+}
+vec3 enamel(vec3 base, vec3 n, vec3 sun, float light) {
+  float diffuse = floor(7.*smoothstep(-.21,.8,dot(n,sun))+.5)/7.;
+  vec3 fill = vec3(.619,.655,.725) * (.89 + .11*light + .039*n.y);
+  vec3 c = base * (fill + vec3(.47,.404,.317) * diffuse * light);
+  float luma = dot(base,vec3(.31,.56,.13));
+  float gloss = smoothstep(.24,.57,luma);
+  vec3 view = normalize(eye-P);
+  float spec = max(0.,dot(reflect(-sun,n),view));
+  float rim = 1. - abs(dot(view,n));
+  c += vec3(.84,.926,1.) * (.022 + .048*rim*rim);
+  c += vec3(1.,.937,.744) * (.15*pow(spec,26.) + .032*step(.72,spec)) * gloss * light;
+  return c;
+}
+void main(){float d=bayer();vec3 base=C,n=normalize(N);vec3 sun=normalize(vec3(-.79,.70,-.45));
 float nd=dot(n,sun);
 float sh=shadowVisibility(SP,M==8?smoothstep(.015,.35,1.-n.y):0.);
 if(M==8){
@@ -2705,14 +2780,22 @@ if(M==8){
   vec3 sand=groundColor(uv,n,sun,soil.rgb,F,max(0.,compaction),max(0.,-compaction),C,sh);
   frag=vec4(floor(clamp(sand,0.,1.)*45.+d)/45.,1.);
   return;
-}else if(M==1){vec2 p=abs(n.x)>.65?P.zy:abs(n.z)>.65?P.xy:(abs(P.x)>13.4&&abs(P.z)<10.4?P.zx:P.xz);float rings=sin(p.y*33.+.7*sin(p.x*1.8)+.35*sin(p.x*3.6));base*=1.+(step(.63,rings)-.32)*.09+(hash(floor(p*vec2(8,44)))-.5)*.07;
-}else if(M==2){float p=hash(floor(P.xz*4.)),g=hash(floor(P.xz*9.));base+=vec3(.029,.032,.020)*(p>.52?1.:-.4);base*=g>.96?1.055:g<.05?.94:1.;
-}else if(M==3){float grain=hash(floor(P.xz*8.));base*=grain>.95?1.035:grain<.06?.95:1.;
-}else if(M==7){vec2 coord=vec2(P.x+P.z*.73,P.y+P.z*.29);float cluster=sin(coord.x*5.3+sin(coord.y*5.))*sin(coord.y*4.6);float leaves=hash(floor(coord*9.));base*=1.+(cluster>.49?.11:cluster<-.5?-.11:0.);if(leaves>.95&&nd>.2)base+=vec3(.1,.105,.04);
-}else if(M==10){base*=.93+.13*hash(floor(P.xz*36.)+floor(P.y*38.));}else if(M==11){base*=.97+.062*hash(floor(P.xz*36.)+floor(P.y*38.));amb=.28;}else if(M==5){amb=.45;}else if(M==6){amb=.12;base*=.85+.15*step(.48,fract(P.x*2.+P.y*2.-P.z));}
-float light=clamp(.53+max(-.18,nd)*.44,.36,1.04);light=mix(light*.73,light,sh);light=M==4?floor(light*5.+.45)/5.:floor(light*20.+d)/20.;
-vec3 outC=base*light+vec3(.074,.057,.047)+vec3(.065,.026,-.022)*max(nd,0.)*sh;
-outC=mix(outC,base,amb);frag=vec4(floor(clamp(outC,0.,1.)*28.+d)/28.,M==4||M==5||M==6?.35:1.);}
+}else if (M>=4 && M<=6) {
+  vec3 c = M==6 ? glazing(C.xy,n,sh) : M==5 ? C * (1.02+.07*max(0.,nd)) : enamel(C,n,sun,sh);
+  frag=vec4(floor(clamp(c,0.,1.)*38.+.5)/38.,.35);
+  return;
+}else if (M==10 || M==11) {
+  float jitter=hash(floor(P.xz*36.)+floor(P.y*38.));
+  base *= M==10 ? .93+.13*jitter : .97+.062*jitter;
+  float light = (.53+max(-.18,nd)*.44)*mix(.73,1.,sh);
+  vec3 c = base*light+vec3(.074,.057,.047)+vec3(.065,.026,-.022)*max(nd,0.)*sh;
+  if (M==11) c=mix(c,base,.28);
+  frag=vec4(floor(clamp(c,0.,1.)*28.+d)/28.,1.);
+}else{
+  vec3 c = garden(C,n,sun,sh,M);
+  frag=vec4(floor(clamp(c,0.,1.)*43.+d)/43.,1.);
+}
+}
 `;
       const depthFS = "void main(){}",
         solidP = program(meshVS, fs),
@@ -2725,10 +2808,48 @@ outC=mix(outC,base,amb);frag=vec4(floor(clamp(outC,0.,1.)*28.+d)/28.,M==4||M==5|
         quadVS,
         `uniform sampler2D screenTex;in vec2 uv;out vec4 frag;void main(){ivec2 sz=textureSize(screenTex,0),p=clamp(ivec2(uv*vec2(sz)),ivec2(0),sz-1);vec4 c=texelFetch(screenTex,p,0);if(c.a>.8){float a=min(min(texelFetch(screenTex,clamp(p+ivec2(1,0),ivec2(0),sz-1),0).a,texelFetch(screenTex,clamp(p+ivec2(-1,0),ivec2(0),sz-1),0).a),min(texelFetch(screenTex,clamp(p+ivec2(0,1),ivec2(0),sz-1),0).a,texelFetch(screenTex,clamp(p-ivec2(0,1),ivec2(0),sz-1),0).a));if(a<.65)c.rgb=mix(c.rgb,vec3(.13,.15,.13),.88);}frag=vec4(c.rgb,1);}`,
       );
-      const skyP = program(
-        quadVS,
-        `in vec2 uv;out vec4 frag;void main(){float b=mod(floor(gl_FragCoord.x)+2.*mod(floor(gl_FragCoord.y),2.),4.)/4.;float t=floor(clamp(uv.y,0.,1.)*6.+b)/6.;vec3 c=mix(vec3(.95,.81,.58),vec3(.60,.76,.72),t);frag=vec4(c,1);}`,
-      );
+      const skyP = program(`uniform mat4 vp;
+      out vec3 ray;
+      void main() {
+        vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+        gl_Position=vec4(2.*p-1.,0.,1.);
+        mat4 unproject = inverse(vp);
+        vec4 a = unproject * vec4(gl_Position.xy,-1.,1.);
+        vec4 b = unproject * vec4(gl_Position.xy, 1.,1.);
+        ray = b.xyz*a.w - a.xyz*b.w;
+      }`, `in vec3 ray;
+      uniform sampler2D tile;
+      uniform float height;
+      out vec4 frag;
+
+      float puff(float x, float radius) {
+        return sqrt(max(0., 1. - x*x/(radius*radius)));
+      }
+      void main() {
+        vec3 d = normalize(ray);
+        // Keep the painted tree line behind the end of the lawn in tall layouts.
+        float y = d.y + max(0.,height-3.) / 114.;
+        vec3 sky = mix(vec3(.956,.874,.714),vec3(.43,.748,.856),smoothstep(-.067,.233,y));
+        vec3 distant = vec3(.596,.736,.605);
+        if (y > -.113) {
+          vec2 heading = normalize(d.xz);
+          vec4 bank = textureLod(tile, heading*.084 + .39, 0.);
+          vec4 wisps = textureLod(tile, heading*.371 + .26, 0.);
+          float u = 18.*(.5+atan(heading.x,heading.y)*.15915494);
+          vec4 type = textureLod(tile,(vec2(mod(floor(u),18.),36.)+.5)/128.,0.);
+          float x = fract(u) - .5;
+          float base = .079 + .085*type.g;
+          float crest = max(.042*puff(x+.152,.214),.033*puff(x-.156,.244));
+          crest = max(crest, (.042+.038*type.b)*puff(x+.22*(type.a-.5),.188));
+          if (type.r>.31 && y>base && y<base+crest)
+            sky = mix(sky,vec3(1.,.952,.838), y-base<.014 ? .45 : .86);
+          float hedge = .008 + .076*bank.b + .034*wisps.b;
+          if (y<hedge) sky = mix(vec3(.567,.709,.671),vec3(.71,.8,.677),bank.a);
+          if (y<hedge-.037-.018*wisps.a) sky *= vec3(.859,.924,.895);
+          sky = mix(distant,sky,smoothstep(-.113,-.027,y));
+        } else sky = distant;
+        frag = vec4(floor(sky*38.+.5)/38.,1.);
+      }`);
       const locCache = new Map();
       function loc(p, n) {
         if (!locCache.has(p)) locCache.set(p, {});
@@ -2899,6 +3020,9 @@ outC=mix(outC,base,amb);frag=vec4(floor(clamp(outC,0.,1.)*28.+d)/28.,M==4||M==5|
         }
         function stamp(id, x, z, sin, cos, halfWidth, tracked) {
           const last = previous[id];
+          // One imprint per pad or lug on this machine.
+          const type = id >> 1;
+          const pitch = tracked ? trackLoop / trackPads : TAU * (type === 1 ? .46 : .41) / 10;
           // Integrate each side separately on bends. Restart after recovery, a
           // change of leading axle or fixture placement, without drawing a bridge.
           const continuous = last && Math.hypot(x - last.x, z - last.z) < .38;
@@ -2922,7 +3046,6 @@ outC=mix(outC,base,amb);frag=vec4(floor(clamp(outC,0.,1.)*28.+d)/28.,M==4||M==5|
               if (side > halfWidth + .05 ||
                   Math.abs(along + advance * .5) > Math.abs(advance) * .5 + .043) continue;
               // Straight steel cleats and the two halves of a chevron tyre lug.
-              const pitch = tracked ? .205 : .287;
               const u = (travel + along + (tracked ? 0 : side * .53)) / pitch;
               const f = u - Math.floor(u);
               const value = side > halfWidth ? 158 : side > halfWidth - .034 ? 80 :
@@ -3193,12 +3316,13 @@ outC=mix(outC,base,amb);frag=vec4(floor(clamp(outC,0.,1.)*28.+d)/28.,M==4||M==5|
         doit();
         matrix = old;
       }
+      const paneUV = [[0,0,0], [1,0,0], [1,1,0], [0,1,0]];
       function face(points, hex, mat = material) {
         let p = points.map((v) => tf(matrix, v)),
           n = norm(cross(sub(p[1], p[0]), sub(p[2], p[0]))),
           c = typeof hex === "string" ? color(hex) : hex;
         for (let k = 1; k < p.length - 1; k++)
-          for (let j of [0, k, k + 1]) verts.push(...p[j], ...n, ...c, mat);
+          for (let j of [0, k, k + 1]) verts.push(...p[j], ...n, ...(mat === 6 && gl ? paneUV[j] : c), mat);
       }
       function box(x, y, z, w, h, d, c, m = material) {
         let l = x - w / 2,
@@ -3308,6 +3432,7 @@ outC=mix(outC,base,amb);frag=vec4(floor(clamp(outC,0.,1.)*28.+d)/28.,M==4||M==5|
           ]);
         }
         face(top, c, m);
+        if (m === 7) face(bot.reverse(), c, m);
         for (let i = 0; i < k; i++) {
           let j = (i + 1) % k;
           face([mid[i], mid[j], top[j], top[i]], c, m);
@@ -3394,7 +3519,7 @@ outC=mix(outC,base,amb);frag=vec4(floor(clamp(outC,0.,1.)*28.+d)/28.,M==4||M==5|
           }
         });
       }
-      function shrub(x, y, z, s) {
+      function shrub(x, y, z, s, canopy = false) {
         for (let j = 0; j < 15; j++) {
           let a = j * 2.4,
             t = Math.sqrt(j / 15),
@@ -3402,10 +3527,10 @@ outC=mix(outC,base,amb);frag=vec4(floor(clamp(outC,0.,1.)*28.+d)/28.,M==4||M==5|
             zz = z + Math.sin(a) * t * s;
           blob(
             xx,
-            y + s * (0.3 + 0.38 * (1 - t)),
+            y + s * (canopy ? .21 + .88*(1-t) + .15*Math.sin(x+j*7.1) : .3 + .38*(1-t)),
             zz,
             s * (0.23 + rand() * 0.25),
-            s * (0.3 + rand() * 0.18),
+            s * (0.3 + rand() * 0.18) * (canopy ? 1.47 : 1),
             s * 0.44,
             ["#476d4a", "#67854c", "#729052", "#879b55"][j % 4],
             a,
@@ -3445,7 +3570,7 @@ outC=mix(outC,base,amb);frag=vec4(floor(clamp(outC,0.,1.)*28.+d)/28.,M==4||M==5|
                 0.16 * s,
                 0.13 * s,
                 0.16 * s,
-                ["#e8c065", "#da8856", "#d87942"][i % 3],
+                ["#ffd05a", "#fa9568", "#fff0ac"][(i / 3) % 3],
                 i,
                 5,
               );
@@ -3517,6 +3642,22 @@ outC=mix(outC,base,amb);frag=vec4(floor(clamp(outC,0.,1.)*28.+d)/28.,M==4||M==5|
           )
             continue;
           grassTuft(x, -0.88, z, 0.22 + rand() * 0.7);
+        }
+        // Small groups of flowers by the watering can give the RC yard scale.
+        // Deterministic offsets leave the gameplay random sequence untouched.
+        for (const [x, z] of [[15.5,5.5], [18.8,2.9], [17.6,8.6], [16.4,-2.3], [21.5,-3.9]]) {
+          for (let k = 0; k < 5; k++) {
+            const a = k*2.4 + z, cx = x + Math.sin(a)*k*.34, cz = z + Math.cos(a)*k*.27;
+            const y = -.56 + .13*Math.cos(a*2);
+            face([[cx-.047,-.89,cz], [cx+.047,-.89,cz], [cx,y,cz+.04]], "#477346");
+            for (let j = 0; j < 5; j++) {
+              const angle = a + j*TAU/5, u = .17*Math.cos(angle), v = .17*Math.sin(angle);
+              face([[cx,y,cz], [cx+u-v*.53,y+.01,cz+v+u*.53],
+                    [cx+u+v*.53,y+.03,cz+v-u*.53]], "#fcf2c2");
+            }
+            face([[cx-.072,y+.041,cz+.058], [cx+.075,y+.041,cz+.058],
+                  [cx+.072,y+.041,cz-.066], [cx-.072,y+.041,cz-.066]], "#ffc750");
+          }
         }
         fence(0, -19, 77, 0);
         fence(-28, 0, 58, PI / 2);
@@ -3640,7 +3781,9 @@ outC=mix(outC,base,amb);frag=vec4(floor(clamp(outC,0.,1.)*28.+d)/28.,M==4||M==5|
             z = rr * Math.cos(a),
             ht = 5 + rand() * 4;
           rod([x, -1, z], [x, ht, z], 0.41, "#726749");
-          shrub(x, ht * 0.62, z, 4 + rand() * 3.5);
+          for (const side of [-1, 1])
+            rod([x, ht*.43, z], [x + side*2.3, ht*.91, z + Math.cos(x)*1.4], .21, "#726749");
+          shrub(x, ht * 0.59, z, 4 + rand() * 3.5, true);
         }
         local(14.9, -0.73, 2.8, 0, -0.65, 0, () => {
           beam([0, 0, 0], [0, 1.42, 0], 0.72, 0.8, "#779b89", 10);
@@ -4039,6 +4182,20 @@ outC=mix(outC,base,amb);frag=vec4(floor(clamp(outC,0.,1.)*28.+d)/28.,M==4||M==5|
           box(0, 0.15, -db - 0.02, w * 0.77, 0.07, 0.04, "#344a43");
         });
       }
+      // Rear reflectors and a small painted hazard panel on the counterweight.
+      function reflectors(y, z, width) {
+        const w = width * .32, h = width * .073;
+        box(0, y, z, 2*w, 2*h, .024, "#353e39");
+        for (const side of [-1, 1]) {
+          for (let i = 0; i < 2; i++) {
+            const x = side * (i + .10) * w / 2, bar = side * w / 4.65;
+            face([[x, y+h, z-.021], [x+bar, y+h, z-.021],
+                  [x+2*bar, y-h, z-.021], [x+bar, y-h, z-.021]], "#ffd36b", 5);
+          }
+          box(side * width * .423, y, z, .144*width, h*2, .037, "#3c433c");
+          box(side * width * .423, y, z-.026, .103*width, h*1.23, .024, "#f25537", 5);
+        }
+      }
       function stripe(x, y, z, side) {
         box(x, y, z, 0.035, 0.15, 0.52, "#37463c");
         for (let i = 0; i < 3; i++)
@@ -4168,6 +4325,7 @@ outC=mix(outC,base,amb);frag=vec4(floor(clamp(outC,0.,1.)*28.+d)/28.,M==4||M==5|
             beam([-0.24, 1.25, 0.5], [-0.24, 1.42, 0.5], 0.06, 0.085, iron, 7);
             cab(0, 1.02, -0.5, 0.96, 0.7, 0.84, p, hi);
             box(0, 0.95, -1.02, 1.12, 0.46, 0.2, p);
+            reflectors(.95, -1.131, 1.06);
             box(0, 1.19, -1.02, 1.14, 0.04, 0.22, hi);
             box(0, 0.36, -1.06, 0.46, 0.2, 0.14, "#3a3f38");
             const bladeJoint = dozerBlade(r, eye4());
@@ -4197,6 +4355,7 @@ outC=mix(outC,base,amb);frag=vec4(floor(clamp(outC,0.,1.)*28.+d)/28.,M==4||M==5|
               for (const side of [-1, 1])
                 for (let k = 0; k < 4; k++) box(side * 0.57, 0.96, -1.08 + k * 0.14, 0.02, 0.24, 0.05, "#3a403a");
               box(0, 0.58, -1.24, 1.26, 0.3, 0.2, ac);
+              reflectors(.58, -1.35, 1.18);
               grille(0, 0.9, -1.235, 0.84, 0.26, 5, -1);
               stack(0.3, 1.2, -0.82, 0.34);
               cab(0, 0.99, -0.2, 1.0, 0.72, 0.8, p, hi);
@@ -4537,8 +4696,9 @@ outC=mix(outC,base,amb);frag=vec4(floor(clamp(outC,0.,1.)*28.+d)/28.,M==4||M==5|
           if (!swDepthOnly) {
             swMat = f[i + 9];
             let s = Math.max(-0.18, -0.69 * f[i + 3] + 0.62 * f[i + 4] - 0.4 * f[i + 5]);
-            swIllum = swMat === 5 ? 0.94 : swMat === 11 ? .72 + s * .24 : 0.55 + s * 0.45;
-            swCol = [f[i + 6] * 255, f[i + 7] * 255, f[i + 8] * 255];
+            swIllum = swMat === 5 ? .97 : swMat === 6 ? .91 : swMat === 4 ? .66 + s * .46 :
+              swMat === 11 ? .72 + s * .24 : .55 + s * .45;
+            swCol = swMat === 6 ? [59,132,145] : [f[i + 6] * 255, f[i + 7] * 255, f[i + 8] * 255];
             swLightProject(f[i], f[i + 1], f[i + 2], swA);
             swLightProject(f[i + 10], f[i + 11], f[i + 12], swB);
             swLightProject(f[i + 20], f[i + 21], f[i + 22], swC);
@@ -4966,6 +5126,9 @@ outC=mix(outC,base,amb);frag=vec4(floor(clamp(outC,0.,1.)*28.+d)/28.,M==4||M==5|
           gl.clear(gl.DEPTH_BUFFER_BIT);
           gl.disable(gl.DEPTH_TEST);
           gl.useProgram(skyP);
+          gl.uniformMatrix4fv(loc(skyP, "vp"), false, VP);
+          gl.uniform1i(loc(skyP, "tile"), 7);
+          gl.uniform1f(loc(skyP, "height"), eyePos[1]);
           gl.bindVertexArray(emptyVAO);
           gl.drawArrays(gl.TRIANGLES, 0, 3);
           gl.enable(gl.DEPTH_TEST);
@@ -5483,7 +5646,24 @@ outC=mix(outC,base,amb);frag=vec4(floor(clamp(outC,0.,1.)*28.+d)/28.,M==4||M==5|
         let tx = clamp(sx + 5, 4, stageW - tw - 3),
           ty = sy - (tiny ? 13 : 21),
           bg = kind === 2 ? "#694f39eb" : "#263c34e8";
-        rect(c, sx, ty + 7, 1, sy - ty - 6, "#e1d7a2");
+        // Keep the anchor on the basin, but leave the selected cab visible
+        // when looking over a machine at close range or in a portrait view.
+        const rig = rigs[active];
+        const [rx, ry, rw] = project(rig.x, rig.y + .85, rig.z);
+        const scale = stageH / (2 * rw * Math.tan(fov / 2));
+        const span = scale * 1.56;
+        if (rw > 1 && tx + tw > rx-span && tx < rx+span && Math.abs(ty-ry) < scale*1.23+8) {
+          const right = rx + span + 5, left = rx - span - tw - 5;
+          tx = (sx < rx && left > 4) || right + tw > stageW-4 ? left : right;
+          tx = clamp(tx, 4, stageW-tw-4);
+        }
+        if (played && inputMode === "touch") {
+          const pad = stageH < 260 ? 91 : 108;
+          if (tx < pad || tx + tw > stageW-pad) ty = Math.min(ty,stageH-pad-12);
+        }
+        const ex = clamp(sx, tx, tx+tw-1);
+        rect(c, sx, ty+4, 1, sy-ty-3, "#e1d7a2");
+        rect(c, Math.min(ex,sx), ty+4, Math.abs(ex-sx)+1, 1, "#e1d7a2");
         rect(c, sx - 1, sy - 1, 3, 3, "#f0dd9d");
         rect(c, tx, ty - 6, tw, tiny ? 13 : 16, bg);
         rect(c, tx, ty - 6, 2, tiny ? 13 : 16, kind === 2 ? "#dea869" : "#a7c6a9");
@@ -5565,9 +5745,9 @@ function refreshSoilReadout(force=false) {
           let r = rigs[active],
             [x, y, w] = project(r.x, r.y + 0.05, r.z);
           if (w > 0) {
-            let p = project(r.x, r.y + 1.7, r.z),
-              span = clamp(Math.abs(p[1] - y) * 0.68, 8, 30),
-              Y = y + 4;
+            const scale = stageH / (2 * w * Math.tan(fov / 2)),
+              span = clamp(scale * 1.12, 8, stageW * .21),
+              Y = y + 4 + .49 * scale;
             c.strokeStyle = "#ffdb80";
             c.lineWidth = 2;
             c.beginPath();
