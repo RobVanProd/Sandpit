@@ -2561,23 +2561,21 @@ function soilSlopeStep(dt) {
         return p;
       }
       const common =
-        "uniform mat4 VP;uniform mat4 sunVP;uniform highp sampler2D field;uniform float time;out vec3 P;out vec3 N;out vec3 C;flat out int M;out vec4 SP;out vec4 F;out vec2 uv;";
+        "uniform mat4 VP;uniform mat4 sunVP;uniform highp sampler2D field;out vec3 P;out vec3 N;out vec3 C;flat out int M;out vec4 SP;out vec4 F;out vec2 uv;";
       const meshVS =
         "layout(location=0) in vec3 pos;layout(location=1) in vec3 nor;layout(location=2) in vec3 col;layout(location=3) in float mat;" +
         common +
         "void main(){P=pos;N=nor;C=col;M=int(mat+.1);F=vec4(0);uv=vec2(0);SP=sunVP*vec4(P,1);gl_Position=VP*vec4(P,1);}";
       const gridVS =
-        "layout(location=0) in vec2 grid;uniform int liquid;" +
+        "layout(location=0) in vec2 grid;" +
         common +
         `
 void main(){ivec2 k=ivec2(grid);F=texelFetch(field,k,0);uv=grid/vec2(127,95);P=vec3((uv.x-.5)*27.,F.r,(uv.y-.5)*20.);
-if(liquid==1){if(F.g<.018){float level=0.,count=0.;ivec2 hi=ivec2(127,95);ivec2 ofst[4]=ivec2[4](ivec2(1,0),ivec2(-1,0),ivec2(0,1),ivec2(0,-1));for(int i=0;i<4;i++){vec2 nh=texelFetch(field,clamp(k+ofst[i],ivec2(0),hi),0).rg;if(nh.y>.018){level+=nh.x+nh.y;count+=1.;}}F.g=count>0.?min(.014,level/count-F.r):-.04;}P.y+=F.g+.009+min(.007,max(0.,F.g)*.02)*sin(P.x*4.+P.z*3.+time*2.3);}
-N=vec3(0,1,0);C=vec3(0);
-if(liquid==0){ivec2 top=ivec2(127,95);float hl=texelFetch(field,clamp(k-ivec2(1,0),ivec2(0),top),0).r,hr=texelFetch(field,clamp(k+ivec2(1,0),ivec2(0),top),0).r,hd=texelFetch(field,clamp(k-ivec2(0,1),ivec2(0),top),0).r,hu=texelFetch(field,clamp(k+ivec2(0,1),ivec2(0),top),0).r;
-N=vec3((hl-hr)/.425,1.,(hd-hu)/.421);C=vec3(hl+hr+hd+hu-4.*F.r);}
-M=liquid==1?9:8;SP=sunVP*vec4(P,1);gl_Position=VP*vec4(P,1);}`;
+ivec2 top=ivec2(127,95);float hl=texelFetch(field,clamp(k-ivec2(1,0),ivec2(0),top),0).r,hr=texelFetch(field,clamp(k+ivec2(1,0),ivec2(0),top),0).r,hd=texelFetch(field,clamp(k-ivec2(0,1),ivec2(0),top),0).r,hu=texelFetch(field,clamp(k+ivec2(0,1),ivec2(0),top),0).r;
+N=vec3((hl-hr)/.425,1.,(hd-hu)/.421);C=vec3(hl+hr+hd+hu-4.*F.r);
+M=8;SP=sunVP*vec4(P,1);gl_Position=VP*vec4(P,1);}`;
       const fs = `in vec3 P;in vec3 N;in vec3 C;flat in int M;in vec4 SP;in vec4 F;in vec2 uv;out vec4 frag;
-uniform vec3 eye;uniform highp sampler2D shadowMap;uniform highp sampler2D field;uniform float time;uniform highp sampler2D flowMap;uniform sampler2D soilMap;uniform vec3 beams[8];
+uniform vec3 eye;uniform highp sampler2D shadowMap;uniform sampler2D soilMap;uniform vec3 beams[8];
 float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
 float bayer(){int x=int(gl_FragCoord.x)&3,y=int(gl_FragCoord.y)&3;int b[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);return (float(b[x+4*y])+.5)/16.;}
 float shadowTap(ivec2 texel, ivec2 size, float receiverDepth) {
@@ -2611,10 +2609,9 @@ float shadowVisibility(vec4 clip, float terrainRoughness) {
   return mix(top, bottom, f.y);
 }
 void main(){float d=bayer();vec3 base=C,n=normalize(N);float amb=0.;vec3 sun=normalize(vec3(-.79,.70,-.45));
-if(M==8){base=vec3(1);}else if(M==9){vec3 nn=cross(dFdx(P),dFdy(P));n=normalize(nn)*sign(nn.y);}
 float nd=dot(n,sun);
 float sh=shadowVisibility(SP,M==8?smoothstep(.015,.35,1.-n.y):0.);
-if(M==8){vec4 soil=texture(soilMap,uv);float wet=clamp(F.b*.84+F.g*.9,0.,1.);
+if(M==8){vec4 soil=texture(soilMap,uv);float wet=clamp(F.b*.84+max(0.,F.g)*.9,0.,1.);
 float cut=smoothstep(.10,.54,1.-n.y),stratum=step(.83,fract(P.y*8.2+.12*sin(P.x*2.5+P.z)))*cut;
 base=mix(vec3(.90,.73,.47),vec3(.565,.444,.302),floor(wet*5.+d)/5.);
 base=mix(base,mix(vec3(.71,.52,.34),vec3(.41,.295,.208),wet*.81),soil.r*.81);
@@ -2637,17 +2634,6 @@ base+=vec3(grainV,grainV*.82,grainV*.52);
 float track=F.a>0.?min(F.a,1.):0.;base*=1.-track*(.13+.09*step(.62,fract((P.z+P.x*.46)*7.))) - dense*.054;
 base=mix(base,base*vec3(1.13,1.075,.99)+vec3(.017,.007,0.),spread*(1.-wet*.67));
 base*=1.-clamp(C.x*1.9,-.09,.2);
-}else if(M==9){if(F.g<.018)discard;float deep=clamp((F.g-.018)/.42,0.,1.),dep=floor(deep*4.+d)/4.;
-vec3 shallow=mix(vec3(.66,.59,.36),vec3(.41,.61,.52),smoothstep(.02,.105,F.g));vec3 waterC=mix(shallow,vec3(.185,.413,.432),dep);
-vec2 flow=texture(flowMap,uv).rg;float speed=length(flow);vec2 axis=normalize(flow+vec2(.14,.26));vec2 edge=vec2(-axis.y,axis.x);
-float u=dot(P.xz,axis),v=dot(P.xz,edge);float phase=P.z*7.3+P.x*1.7-time*(1.20+min(2.,speed))+.85*sin(P.x*2.8+P.z);
-float a=sin(phase),bb=sin(P.x*2.6-P.z*1.32+sin(P.z*2.3)+time*.39),cc=sin(P.z*1.4+P.x*.9-time*.34);
-float grazing=pow(1.-max(0.,dot(normalize(eye-P),n)),2.);waterC+=vec3(.085,.105,.09)*step(.30,grazing+.13*bb);
-float rip=step(.87,a)*step(.11,bb)*step(-.45,cc);float glint=step(.973,a)*step(.68,bb)*step(-.1,cc);
-waterC+=rip*vec3(.095,.13,.11)+glint*vec3(.30,.29,.18);
-float foam=step(.89,sin(phase+v*.6)*.48+bb*.52+.13*min(1.,speed)) * step(.38,speed);
-float shore=step(F.g,.073)*step(.05,F.g)*step(.64,bb);waterC=mix(waterC,vec3(.85,.86,.68),max(foam*.72,shore*.48));
-frag=vec4(floor(clamp(waterC*(.79+.21*sh),0.,1.)*24.+d)/24.,1);return;
 }else if(M==1){vec2 p=abs(n.x)>.65?P.zy:abs(n.z)>.65?P.xy:(abs(P.x)>13.4&&abs(P.z)<10.4?P.zx:P.xz);float rings=sin(p.y*33.+.7*sin(p.x*1.8)+.35*sin(p.x*3.6));base*=1.+(step(.63,rings)-.32)*.09+(hash(floor(p*vec2(8,44)))-.5)*.07;
 }else if(M==2){float p=hash(floor(P.xz*4.)),g=hash(floor(P.xz*9.));base+=vec3(.029,.032,.020)*(p>.52?1.:-.4);base*=g>.96?1.055:g<.05?.94:1.;
 }else if(M==3){float grain=hash(floor(P.xz*8.));base*=grain>.95?1.035:grain<.06?.95:1.;
@@ -2692,8 +2678,8 @@ outC=mix(outC,base,amb);frag=vec4(floor(clamp(outC,0.,1.)*28.+d)/28.,M==4||M==5|
           gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
         return t;
       }
-      const flowPixels = new Float32Array(NN * 2),
-        flowTex = tex(3, gl?.RG32F, NX, NZ, gl?.RG, gl?.FLOAT);
+      const flowPixels = new Float32Array(NN * 4),
+        flowTex = tex(3, gl?.RGBA32F, NX, NZ, gl?.RGBA, gl?.FLOAT);
       const fieldTex = tex(0, gl?.RGBA32F, NX, NZ, gl?.RGBA, gl?.FLOAT);
       const soilPixels = new Uint8Array(NN * 4),
         soilTex = tex(5, gl?.RGBA8, NX, NZ, gl?.RGBA, gl?.UNSIGNED_BYTE);
@@ -2809,6 +2795,200 @@ outC=mix(outC,base,amb);frag=vec4(floor(clamp(outC,0.,1.)*28.+d)/28.,M==4||M==5|
         b = gl.createBuffer();
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b);
         gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(inds), gl.STATIC_DRAW);
+      }
+      // Shared by the standalone games. Keep all render data separate from the
+      // solver. A wet triangle ends where its free surface intersects the sand,
+      // rather than climbing the dry vertex on the far side of a bank.
+      const waterIndices = new Uint16Array(6 * (NX - 1) * (NZ - 1));
+      const waterVAO = gl?.createVertexArray(), waterBuffer = gl?.createBuffer();
+      let waterCount = 0;
+      function prepareWater(depth, packed) {
+        const limit = .018;
+        let count = 0;
+        for (let row = 0; row < NZ - 1; row++) {
+          for (let x = 0, i = row * NX; x < NX - 1; x++, i++) {
+            const a = depth[i] > limit, b = depth[i + 1] > limit;
+            const c = depth[i + NX] > limit, d = depth[i + NX + 1] > limit;
+            if (a || b || c) {
+              waterIndices[count++] = i;
+              waterIndices[count++] = i + NX;
+              waterIndices[count++] = i + 1;
+            }
+            if (b || c || d) {
+              waterIndices[count++] = i + 1;
+              waterIndices[count++] = i + NX;
+              waterIndices[count++] = i + NX + 1;
+            }
+          }
+        }
+        // Extrapolate the adjacent water level one vertex onto the bank. Negative
+        // depths only exist in the display texture. Unconnected ponds stay apart.
+        for (let k = 0; k < count; k++) {
+          const i = waterIndices[k];
+          if (depth[i] > limit || packed[4 * i + 1] < 0) continue;
+          const x = i % NX;
+          let sum = 0, weight = 0;
+          for (let j = i - NX; j <= i + NX; j += NX) {
+            if (j < 0 || j >= depth.length) continue;
+            for (let u = x ? j - 1 : j, last = x < NX - 1 ? j + 1 : j; u <= last; u++) {
+              if (depth[u] <= limit) continue;
+              const w = u === j || j === i ? 1 : .5;
+              sum += (h[u] + depth[u]) * w;
+              weight += w;
+            }
+          }
+          packed[4 * i + 1] = Math.min(.014, sum / weight - h[i]);
+        }
+        waterCount = count;
+        if (!gl || !count) return;
+        gl.bindVertexArray(waterVAO);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, waterBuffer);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, waterIndices, gl.DYNAMIC_DRAW, 0, count);
+        gl.bindVertexArray(null);
+      }
+
+      // One tiny, seamless source of filtered random samples for all the materials.
+      // Its seed is private so creating a texture cannot change the simulation.
+      function makeNoiseTile() {
+        let state = 0xe4a72f31;
+        const tile = new Uint8Array(128 * 128 * 4);
+        for (let i = 0; i < tile.length; i++) {
+          state ^= state << 13;
+          state ^= state >>> 17;
+          state ^= state << 5;
+          tile[i] = state >>> 24;
+        }
+        const texture = gl.createTexture();
+        gl.activeTexture(gl.TEXTURE7);
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 128, 128, 0, gl.RGBA, gl.UNSIGNED_BYTE, tile);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.activeTexture(gl.TEXTURE0);
+        return texture;
+      }
+      const noiseTile = gl && makeNoiseTile();
+      const waterVS = `uniform mat4 VP, sunVP;
+      uniform vec2 span;
+      uniform highp sampler2D field, current;
+      uniform float time;
+      out vec3 P, lightCoord;
+      out vec4 motion;
+      out float depth;
+      void main() {
+        ivec2 sz = textureSize(field, 0);
+        ivec2 i = ivec2(gl_VertexID % sz.x, gl_VertexID / sz.x);
+        vec2 p = (vec2(i) / vec2(sz - 1) - .5) * span;
+        vec2 level = texelFetch(field, i, 0).rg;
+        motion = texelFetch(current, i, 0);
+        depth = level.y;
+        float swell = min(.006, max(0., depth) * .027) * sin(dot(p, vec2(3., 5.)) - time * 2.);
+        P = vec3(p.x, level.x + depth + .003 + swell, p.y);
+        lightCoord = (sunVP * vec4(P, 1)).xyz * .5 + .5;
+        gl_Position = VP * vec4(P, 1);
+      }`;
+      const waterFS = `in vec3 P, lightCoord;
+      in vec4 motion;
+      in float depth;
+      uniform highp sampler2D skyShadow;
+      uniform sampler2D tile;
+      uniform vec3 eye;
+      uniform float time;
+      uniform vec4 inlet, wake;
+      layout(location = 0) out vec4 color;
+
+      vec4 riffles(vec2 p) {
+        vec2 q = vec2(p.x * 1.75 + p.y * .64, p.y * 5.2 - p.x * .93);
+        return texture(tile, q / 128.);
+      }
+      void main() {
+        if (depth < .018) discard;
+        vec2 p = P.xz;
+        float speed = length(motion.xy);
+        vec2 current = motion.xy * (1.4 / (1. + speed));
+        // Two overlapping flow phases follow the measured current through bends.
+        // Each phase is invisible when it wraps, so offsets never grow without bound.
+        float phase = fract(time * .54 + texture(tile, p * (.38 / 128.)).a);
+        vec2 wind = p - time * vec2(.047, .106);
+        vec4 a = riffles(wind - current * ((phase - .5) / .54));
+        vec4 b = riffles(wind - current * ((fract(phase + .5) - .5) / .54));
+        vec4 ripple = mix(a, b, abs(phase * 2. - 1.));
+        vec4 chop = texture(tile, (vec2(p.y * 2. - p.x, p.x * 3. + p.y * 9.) +
+                                  time * vec2(.44, -.63) + ripple.xy * 1.25) / 128.);
+        vec4 bed = texture(tile, (p * 5. + ripple.rg * .4) / 128.);
+        float roll = ripple.r * .67 + chop.g * .33;
+        vec3 n = normalize(vec3((ripple.g - .5) * .32, 1., (roll - .5) * .65));
+        vec3 toEye = normalize(eye - P);
+        float fresnel = 1. - clamp(dot(n, toEye), 0., 1.);
+        fresnel *= fresnel;
+        float lit = step(lightCoord.z - .0006, texture(skyShadow, lightCoord.xy).r);
+
+        // The bed shows through the shelves, with a darker channel and ochre silt.
+        float shoal = smoothstep(.012, .15, depth);
+        float deep = smoothstep(.08, .61, depth + (bed.r - .5) * .028);
+        vec3 sand = vec3(.66,.54,.335) + (bed.b - .5) * vec3(.15,.118,.067);
+        vec3 pool = mix(vec3(.282,.704,.620), vec3(.048,.318,.401), deep);
+        vec3 c = mix(sand, pool, shoal);
+        float silt = (1. - exp(-motion.a * min(.86, depth) * 4.2));
+        c = mix(c, mix(vec3(.66,.524,.29), vec3(.405,.367,.225), deep), silt * .82);
+        float net = abs(bed.g * .74 + ripple.b * .26 - .49);
+        c += vec3(.095,.089,.033) * (1. - smoothstep(.012,.064,net)) * shoal * (1. - deep);
+        c *= .93 + .16 * roll;
+
+        // Broken sky reflection, with the brightest sun flecks only on wave crests.
+        float sky = smoothstep(.48,.79,roll + fresnel * .18);
+        c = mix(c, vec3(.66,.881,.883), (.08 + .39 * fresnel + sky * .19) * (.45 + .55 * shoal));
+        c *= mix(vec3(.63,.72,.78), vec3(1.), lit);
+        float glint = smoothstep(.672,.763,roll) * smoothstep(.53,.75,ripple.a);
+        float crest = (1. - smoothstep(.012,.065,abs(roll - .66))) * smoothstep(.54,.77,ripple.b);
+        float shore = (1. - smoothstep(.022,.048,depth)) * smoothstep(.22,.56,ripple.g);
+        float white = max(glint, crest * .68) * (.28 + .72 * lit);
+
+        // Contact with the jet and a moving rig breaks the crests into foam.
+        float radius = length(p - inlet.xy);
+        float jet = smoothstep(0., .22, inlet.z) * (1. - smoothstep(.16, .99, radius));
+        float splash = jet * smoothstep(.4,.82,sin(radius * 23. - time * 9. + chop.a));
+        vec2 delta = p - wake.xy;
+        float travel = length(wake.zw);
+        vec2 dir = wake.zw / max(travel,.001);
+        float along = dot(delta,dir), across = abs(dot(delta,vec2(dir.y,-dir.x)));
+        float hull = smoothstep(.06,.95,travel) * (1. - smoothstep(.9,1.6,abs(along)));
+        float spray = hull * (1. - smoothstep(.02,.33,abs(across - .90 + along * .12)));
+        float foam = smoothstep(.57,.81,chop.b + .28 * ripple.a) *
+                     clamp(motion.b * 1.55 + jet + spray, 0., 1.);
+        white = max(white, max(.69 * shore, max(splash, foam)));
+        if (inlet.w > .5) {
+          vec2 q = p * 1.32;
+          vec3 drop = texture(tile, (floor(q) + .5) / 128.).rgb;
+          float age = fract(time * 1.65 + drop.b);
+          float ring = length(fract(q) - (.28 + .44 * drop.xy)) - .28 * age;
+          white = max(white, (1. - smoothstep(.014,.042,abs(ring))) * (1. - age) * .78);
+        }
+        c = mix(c, vec3(.92,.994,.901), white);
+        color = vec4(floor(clamp(c, 0., 1.) * 40. + .5) / 40., 1.);
+
+      }`;
+      const waterP = gl && program(waterVS, waterFS);
+      const waterU = gl && Object.fromEntries(
+        ["VP", "sunVP", "span", "field", "current", "skyShadow", "tile", "eye", "time", "inlet", "wake"]
+          .map(name => [name, gl.getUniformLocation(waterP, name)])
+      );
+      function drawWater(camera, sun, extentX, extentZ, sourceX, sourceZ, storm, rig) {
+        if (!waterCount) return;
+        gl.useProgram(waterP);
+        gl.uniformMatrix4fv(waterU.VP, false, VP);
+        gl.uniformMatrix4fv(waterU.sunVP, false, sun);
+        gl.uniform2f(waterU.span, extentX, extentZ);
+        gl.uniform1i(waterU.field, 0);
+        gl.uniform1i(waterU.current, 3);
+        gl.uniform1i(waterU.skyShadow, 1);
+        gl.uniform1i(waterU.tile, 7);
+        gl.uniform3fv(waterU.eye, camera);
+        gl.uniform1f(waterU.time, clock);
+        gl.uniform4f(waterU.inlet, sourceX, sourceZ, flow, +storm);
+        gl.uniform4f(waterU.wake, rig.x, rig.z, Math.sin(rig.yaw) * rig.speed, Math.cos(rig.yaw) * rig.speed);
+        gl.bindVertexArray(waterVAO);
+        gl.drawElements(gl.TRIANGLES, waterCount, gl.UNSIGNED_SHORT, 0);
       }
       const colCache = {};
       function color(s) {
@@ -4096,6 +4276,26 @@ outC=mix(outC,base,amb);frag=vec4(floor(clamp(outC,0.,1.)*28.+d)/28.,M==4||M==5|
             const i = y * swWidth + x,
               z = baseDepth + u * z0 + v * z1;
             if (z >= swDepth[i]) continue;
+            if (!swDepthOnly && swMat === 9) {
+              const inv = 1 / (a[3] * u + b[3] * v + c[3] * (1 - u - v));
+              const d = (a[4] * u + b[4] * v + c[4] * (1 - u - v)) * inv;
+              if (d < .018) continue;
+              const swell = (a[5] * u + b[5] * v + c[5] * (1 - u - v)) * inv;
+              const chop = (a[9] * u + b[9] * v + c[9] * (1 - u - v)) * inv;
+              const silt = (a[10] * u + b[10] * v + c[10] * (1 - u - v)) * inv;
+              const speed = (a[11] * u + b[11] * v + c[11] * (1 - u - v)) * inv;
+              const deep = clamp((d - .09) * 2, 0, 1), shelf = Math.min(1, d * 7);
+              const foam = swell > .69 && chop > .08 - Math.min(.7, speed * .6);
+              const shine = foam ? 98 : d < .046 && chop > -.1 ? 44 : 10 * swell + 6 * chop;
+              const k = i * 4;
+              swImage.data[k] = Math.min(255, mix(157, mix(81, 32, deep), shelf) + 52 * silt + shine) & 248;
+              swImage.data[k + 1] = Math.min(255, 177 - 84 * deep - 15 * silt + shine) & 248;
+              swImage.data[k + 2] = Math.min(255, mix(98, 165 - 47 * deep, shelf) - 45 * silt + shine) & 248;
+              swImage.data[k + 3] = 255;
+              swTags[i] = 0;
+              swDepth[i] = z;
+              continue;
+            }
             swDepth[i] = z;
             if (swDepthOnly) continue;
             let shade = swIllum;
@@ -4126,9 +4326,6 @@ outC=mix(outC,base,amb);frag=vec4(floor(clamp(outC,0.,1.)*28.+d)/28.,M==4||M==5|
             } else if (swMat === 2 || swMat === 3) tex = n < 3 ? -9 : n > 67 ? 7 : 0;
             else if (swMat === 1) tex = (y + (x >> 3)) % 5 === 0 ? -5 : 0;
             else if (swMat === 7) tex = n > 56 ? 9 : 0;
-            else if (swMat === 9)
-              tex =
-                (x + (y >> 1) + ((clock * 3) | 0)) % 23 < 5 && (y + (x >> 2)) % 9 === 0 ? 30 : 0;
             let k = i * 4;
             swImage.data[k] = clamp(color[0] * shade + 14 + tex + bayer, 0, 255) & 248;
             swImage.data[k + 1] = clamp(color[1] * shade + 10 + tex + bayer, 0, 255) & 248;
@@ -4158,7 +4355,28 @@ outC=mix(outC,base,amb);frag=vec4(floor(clamp(outC,0.,1.)*28.+d)/28.,M==4||M==5|
         }
       }
       const swGrid = Array.from({ length: NN }, () => [0, 0, 0, 0]);
-      function swTerrain(liquid) {
+      // Project the same wet triangles in the fallback. The four interpolants
+      // carry depth, two moving ripple bands and sediment through the z-buffer.
+      function swWater() {
+        for (let i = 0; i < NN; i++) pixels[4 * i + 1] = water[i];
+        prepareWater(water, pixels);
+        for (let k = 0; k < waterCount; k++) {
+          const i = waterIndices[k], p = swGrid[i];
+          if (p[12] === frameNumber) continue;
+          const x = xx(i), z = zz(i), d = pixels[4 * i + 1], y = h[i] + d + .003;
+          swProject(x, y, z, p);
+          p[4] = d * p[3];
+          p[5] = Math.sin(z * 8 - x * 2.3 + Math.sin(x * 4 + z * 2) - clock * 1.7) * p[3];
+          p[9] = Math.sin(x * 3.7 + z * 2.4 + clock * .8) * p[3];
+          p[10] = Math.min(1, sed[i] * 36) * p[3];
+          p[11] = vel[i] * p[3];
+          p[12] = frameNumber;
+        }
+        swMat = 9;
+        for (let k = 0; k < waterCount; k += 3)
+          swTri(swGrid[waterIndices[k]], swGrid[waterIndices[k + 1]], swGrid[waterIndices[k + 2]], 0);
+      }
+      function swTerrain() {
         // Shift only terrain casters back by about one shadow texel. At a hill's
         // crest the filter taps can cross onto a different plane and read as occluders.
         const depthBias = swDepthOnly ? 0.0025 : 0;
@@ -4168,8 +4386,8 @@ outC=mix(outC,base,amb);frag=vec4(floor(clamp(outC,0.,1.)*28.+d)/28.,M==4||M==5|
               k = Math.min(NX - 1, u);
             let i = k + j * NX;
             const point = swGrid[i], x = xx(i), z = zz(i);
-            swProject(x, h[i] + (liquid ? water[i] + 0.02 : 0), z, point);
-            if (!swDepthOnly && !liquid) {
+            swProject(x, h[i], z, point);
+            if (!swDepthOnly) {
               point[4] = (x + z * .38) * 16;
               point[5] = z * 16;
               swLightProject(x, h[i], z, point);
@@ -4180,40 +4398,31 @@ outC=mix(outC,base,amb);frag=vec4(floor(clamp(outC,0.,1.)*28.+d)/28.,M==4||M==5|
             const i = k + j * NX,
               ir = i + Math.min(2, NX - 1 - k),
               ib = i + Math.min(2, NZ - 1 - j) * NX,
-              it = ib + ir - i,
-              w = (water[i] + water[ir] + water[ib] + water[it]) * 0.25;
-            if (liquid && w < 0.025) continue;
+              it = ib + ir - i;
             if (!swDepthOnly) {
               let x = xx(i),
                 z = zz(i),
                 v = Math.min(1, wet[i] * 0.87);
-              if (liquid) {
-                swMat = 9;
-                let d = Math.min(1, w / 0.41);
-                swCol = [mix(146, 43, d), mix(162, 112, d), mix(116, 117, d)];
-                swIllum = 0.97 + 0.045 * Math.sin(x * 4 + z * 7 - clock * 2);
-              } else {
-                swMat = 8;
-                let nx = -(h[ir] - h[i]) / (dx * 2),
-                  nz = -(h[ib] - h[i]) / (dz * 2);
-                swIllum =
-                  (0.54 +
-                    0.45 *
-                      Math.max(-0.18, (-0.69 * nx + 0.62 - 0.4 * nz) / Math.hypot(nx, 1, nz))) *
-                  (1 - rut[i] * .23 - pack[i] * .05);
-                const exposed = typeof groundLoam !== "undefined";
-                const loam = exposed ? groundLoam[i] : 0;
-                const gravel = exposed ? groundGravel[i] : 0;
-                const rock = exposed ? groundRock[i] : 0;
-                const relief = ((Math.imul(i + 1, 1597334677) >>> 25) / 127 - .5) * (4 + v * 3);
-                const cut = Math.min(1, Math.hypot(nx, nz) * .52);
-                const stratum = (h[i] * 8 + x * .22 + z * .18) % 1;
-                const band = stratum > .79 ? cut * 8 : 0;
-                swCol = [mix(230, 143, v), mix(187, 113, v), mix(121, 77, v)].map((c, j) =>
-                  mix(mix(mix(c, [168, 122, 77][j], loam * .72), [168, 158, 132][j], gravel * .76), [124, 122, 109][j], rock * .88) +
-                  relief - band + (1-v*.67)*newFill(i)*[16,10,3][j]
-                );
-              }
+              swMat = 8;
+              let nx = -(h[ir] - h[i]) / (dx * 2),
+                nz = -(h[ib] - h[i]) / (dz * 2);
+              swIllum =
+                (0.54 +
+                  0.45 *
+                    Math.max(-0.18, (-0.69 * nx + 0.62 - 0.4 * nz) / Math.hypot(nx, 1, nz))) *
+                (1 - rut[i] * .23 - pack[i] * .05);
+              const exposed = typeof groundLoam !== "undefined";
+              const loam = exposed ? groundLoam[i] : 0;
+              const gravel = exposed ? groundGravel[i] : 0;
+              const rock = exposed ? groundRock[i] : 0;
+              const relief = ((Math.imul(i + 1, 1597334677) >>> 25) / 127 - .5) * (4 + v * 3);
+              const cut = Math.min(1, Math.hypot(nx, nz) * .52);
+              const stratum = (h[i] * 8 + x * .22 + z * .18) % 1;
+              const band = stratum > .79 ? cut * 8 : 0;
+              swCol = [mix(230, 143, v), mix(187, 113, v), mix(121, 77, v)].map((c, j) =>
+                mix(mix(mix(c, [168, 122, 77][j], loam * .72), [168, 158, 132][j], gravel * .76), [124, 122, 109][j], rock * .88) +
+                relief - band + (1-v*.67)*newFill(i)*[16,10,3][j]
+              );
             }
             swTri(swGrid[i], swGrid[ir], swGrid[ib], depthBias);
             swTri(swGrid[ir], swGrid[it], swGrid[ib], depthBias);
@@ -4232,7 +4441,7 @@ outC=mix(outC,base,amb);frag=vec4(floor(clamp(outC,0.,1.)*28.+d)/28.,M==4||M==5|
           swMesh(rimMesh);
           swStaticShadow = swDepth.slice();
         } else swDepth.set(swStaticShadow);
-        swTerrain(false);
+        swTerrain();
         swMesh(stoneMesh);
         for (let m of rigMeshes) swMesh(m);
         swMesh(looseMesh);
@@ -4267,12 +4476,12 @@ outC=mix(outC,base,amb);frag=vec4(floor(clamp(outC,0.,1.)*28.+d)/28.,M==4||M==5|
         }
         swReceiverShadow = swShadow;
         swMesh(rimMesh);
-        swTerrain(false);
+        swTerrain();
         for (let m of rigMeshes) swMesh(m);
         swMesh(stoneMesh);
         swMesh(looseMesh);
         swMesh(grainMesh);
-        swTerrain(true);
+        swWater();
         for (let y = 1; y < hh - 1; y++)
           for (let x = 1; x < w - 1; x++) {
             let i = x + y * w;
@@ -4390,10 +4599,8 @@ outC=mix(outC,base,amb);frag=vec4(floor(clamp(outC,0.,1.)*28.+d)/28.,M==4||M==5|
         gl.uniformMatrix4fv(loc(p, "VP"), false, vp);
         gl.uniformMatrix4fv(loc(p, "sunVP"), false, sunVP);
         gl.uniform1i(loc(p, "field"), 0);
-        gl.uniform1i(loc(p, "flowMap"), 3);
         gl.uniform1i(loc(p, "soilMap"), 5);
         gl.uniform1i(loc(p, "shadowMap"), 1);
-        gl.uniform1f(loc(p, "time"), clock);
         gl.uniform3fv(loc(p, "eye"), eyePos);
         let beamPos = [];
         for (let r of rigs) {
@@ -4409,9 +4616,8 @@ outC=mix(outC,base,amb);frag=vec4(floor(clamp(outC,0.,1.)*28.+d)/28.,M==4||M==5|
         }
         gl.uniform3fv(loc(p, "beams[0]"), beamPos);
       }
-      function grid(p, vp, liquid) {
+      function grid(p, vp) {
         use(p, vp);
-        gl.uniform1i(loc(p, "liquid"), liquid);
         gl.bindVertexArray(gridVAO);
         gl.drawElements(gl.TRIANGLES, gridCount, gl.UNSIGNED_SHORT, 0);
       }
@@ -4434,23 +4640,28 @@ outC=mix(outC,base,amb);frag=vec4(floor(clamp(outC,0.,1.)*28.+d)/28.,M==4||M==5|
         if (gl && fieldDirty) {
           const exposed = typeof groundLoam !== "undefined";
           for (let i = 0; i < NN; i++) {
-            flowPixels[2 * i] = (qx[i] * dx) / (water[i] + 0.035);
-            flowPixels[2 * i + 1] = (qz[i] * dz) / (water[i] + 0.035);
+            // Center the two face fluxes on each vertex, as in exchangeSediment.
+            const inv = .5 / (water[i] + .026);
+            flowPixels[i * 4] = (qx[i] + (i % NX ? qx[i - 1] : 0)) * dx * inv;
+            flowPixels[i * 4 + 1] = (qz[i] + (i >= NX ? qz[i - NX] : 0)) * dz * inv;
+            flowPixels[i * 4 + 2] = clamp(vel[i] * .82 - .11, 0, 1);
+            flowPixels[i * 4 + 3] = clamp(sed[i] / Math.max(.025, water[i]) / .085, 0, 1);
             pixels[i * 4] = h[i];
             pixels[i * 4 + 1] = water[i];
             pixels[i * 4 + 2] = wet[i];
-            pixels[i * 4 + 3] = water[i] > 0.016 ? -vel[i] : rut[i];
+            pixels[i * 4 + 3] = rut[i];
             soilPixels[i * 4] = exposed ? Math.round(255 * groundLoam[i]) : 0;
             soilPixels[i * 4 + 1] = exposed ? Math.round(255 * groundGravel[i]) : 0;
             soilPixels[i * 4 + 2] = exposed ? Math.round(255 * groundRock[i]) : 0;
             soilPixels[i * 4 + 3] = Math.round(127.5 * (1 + pack[i] - newFill(i)));
           }
+          prepareWater(water, pixels);
           gl.activeTexture(gl.TEXTURE0);
           gl.bindTexture(gl.TEXTURE_2D, fieldTex);
           gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, NX, NZ, gl.RGBA, gl.FLOAT, pixels);
           gl.activeTexture(gl.TEXTURE3);
           gl.bindTexture(gl.TEXTURE_2D, flowTex);
-          gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, NX, NZ, gl.RG, gl.FLOAT, flowPixels);
+          gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, NX, NZ, gl.RGBA, gl.FLOAT, flowPixels);
           gl.activeTexture(gl.TEXTURE5);
           gl.bindTexture(gl.TEXTURE_2D, soilTex);
           gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, NX, NZ, gl.RGBA, gl.UNSIGNED_BYTE, soilPixels);
@@ -4559,7 +4770,7 @@ outC=mix(outC,base,amb);frag=vec4(floor(clamp(outC,0.,1.)*28.+d)/28.,M==4||M==5|
             gl.DEPTH_BUFFER_BIT,
             gl.NEAREST,
           );
-          grid(gridDepth, sunVP, 0);
+          grid(gridDepth, sunVP);
           objects(meshDepth, sunVP, [stoneMesh, ...rigMeshes, looseMesh, grainMesh]);
           gl.disable(gl.POLYGON_OFFSET_FILL);
         }
@@ -4594,9 +4805,9 @@ outC=mix(outC,base,amb);frag=vec4(floor(clamp(outC,0.,1.)*28.+d)/28.,M==4||M==5|
           gl.NEAREST,
         );
         gl.enable(gl.DEPTH_TEST);
-        grid(terrainP, VP, 0);
+        grid(terrainP, VP);
         objects(solidP, VP, [rimMesh, stoneMesh, ...rigMeshes, looseMesh, grainMesh]);
-        grid(terrainP, VP, 1);
+        drawWater(eyePos, sunVP, W, D, creek(-9.65), -9.65, raining, rigs[active]);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         gl.disable(gl.DEPTH_TEST);
         gl.useProgram(postP);

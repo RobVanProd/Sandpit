@@ -1123,12 +1123,12 @@ precision highp float;
 layout(location=0) in vec3 pos;layout(location=1) in vec3 normal;layout(location=2) in vec3 color;layout(location=3) in float material;
 uniform mat4 vp,lightVP,model;uniform int mode;uniform highp sampler2D field;out vec3 P,N,C;flat out float M;out vec4 shadowPos;
 vec2 uv(vec2 p){return (p/0.2222222222+vec2(72.,48.)+.5)/vec2(145.,97.);}
-float elevation(ivec2 ij){vec4 v=texelFetch(field,clamp(ij,ivec2(0),ivec2(144,96)),0);return v.r+(mode==2?v.g:0.);}
-void main(){P=(model*vec4(pos,1)).xyz;C=color;N=mat3(model)*normal;M=material;if(mode>0){vec4 a=texture(field,uv(pos.xz));P.y=a.r+(mode==2?a.g+.009:0.);ivec2 ij=ivec2(floor(uv(pos.xz)*vec2(145,97)));N=normalize(vec3(elevation(ij-ivec2(1,0))-elevation(ij+ivec2(1,0)),.444444,elevation(ij-ivec2(0,1))-elevation(ij+ivec2(0,1))));}shadowPos=lightVP*vec4(P,1);gl_Position=vp*vec4(P,1);}`;
+float elevation(ivec2 ij){vec4 v=texelFetch(field,clamp(ij,ivec2(0),ivec2(144,96)),0);return v.r;}
+void main(){P=(model*vec4(pos,1)).xyz;C=color;N=mat3(model)*normal;M=material;if(mode>0){vec4 a=texture(field,uv(pos.xz));P.y=a.r;ivec2 ij=ivec2(floor(uv(pos.xz)*vec2(145,97)));N=normalize(vec3(elevation(ij-ivec2(1,0))-elevation(ij+ivec2(1,0)),.444444,elevation(ij-ivec2(0,1))-elevation(ij+ivec2(0,1))));}shadowPos=lightVP*vec4(P,1);gl_Position=vp*vec4(P,1);}`;
 const frag=`#version 300 es
 precision highp float;precision highp int;
 in vec3 P,N,C;flat in float M;in vec4 shadowPos;layout(location=0)out vec4 col;layout(location=1)out vec4 edge;
-uniform int mode;uniform vec3 eye;uniform float t;uniform highp sampler2D field,detail;uniform sampler2D soil,geology;uniform highp sampler2D shadowMap;uniform vec4 lamps[8];
+uniform int mode;uniform vec3 eye;uniform highp sampler2D field;uniform sampler2D soil,geology;uniform highp sampler2D shadowMap;uniform vec4 lamps[8];
 const vec3 sun=vec3(-.68,.56,-.47);
 float bayer(){int a[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);return float(a[(int(gl_FragCoord.x)&3)+(int(gl_FragCoord.y)&3)*4])/16.;}
 float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -1168,8 +1168,8 @@ float shadowVisibility(vec4 clip, float terrainRoughness) {
 }
 void main(){
 float b=bayer();vec3 n=normalize(N),rgb=C;vec2 p=P.xz;vec2 u=uv(p);float grain=hash(floor(p*17.7)),m=noise(p*.62),dots=noise(p*2.2);float strength=0.;float shadow=mix(.43,1.,shadowVisibility(shadowPos,mode==1?smoothstep(.015,.35,1.-n.y):0.));
-if(mode>0){vec4 a=data(u,field);vec4 d=data(u,detail);vec2 grains=texture(soil,u).rg;n=normalize(N);
-if(mode==1){vec3 strata=texture(geology,u).rgb;float moisture=quant(clamp(a.b*.88+a.g*.65,0.,1.),6.,b);float bed=quant(clamp(.17+P.y*.17+m*.29,0.,1.),6.,b);
+if(mode==1){vec4 a=data(u,field);vec2 grains=texture(soil,u).rg;n=normalize(N);
+vec3 strata=texture(geology,u).rgb;float moisture=quant(clamp(a.b*.88+max(0.,a.g)*.65,0.,1.),6.,b);float bed=quant(clamp(.17+P.y*.17+m*.29,0.,1.),6.,b);
 vec3 dry=mix(vec3(.77,.552,.317),vec3(1.,.868,.596),bed);rgb=mix(dry,vec3(.475,.369,.238),moisture*.87);
 float slope=1.-n.y,cut=smoothstep(.12,.54,slope);
 vec3 loam=mix(vec3(.69,.50,.32),vec3(.39,.29,.22),moisture*.77);
@@ -1185,9 +1185,9 @@ vec2 ij=floor(cell),jitter=vec2(hash(ij),hash(ij+91.))*.46+.27;
 vec2 chip=(fract(cell)-jitter)*vec2(1.,1.2);
 float speck=dot(chip,chip),visibility=1.-smoothstep(.48,1.52,max(length(dFdx(cell)),length(dFdy(cell))));
 float fleck=((hash(ij+17.)-.48)*.21+step(chip.y,0.)*.037-.018)*step(speck,.118)*visibility;
-fleck*=mix(1.,.52,grains.g)*(1.+d.a*.49+strata.g*.30);
+fleck*=mix(1.,.52,grains.g)*(1.+grains.r*.49+strata.g*.30);
 float lines=sin((P.y*2.7+p.x*.14+p.y*.21+noise(p*.82)*.38)*16.);
-float churn=smoothstep(.06,.53,d.a)*(1.-.74*grains.g);
+float churn=smoothstep(.06,.53,grains.r)*(1.-.74*grains.g);
 float ridges=step(.72,lines)*cut*(.026+.024*strata.g+.029*churn);
 vec2 downhill=n.xz;
 vec2 across=normalize(vec2(-downhill.y,downhill.x)+vec2(.14,.05));
@@ -1205,15 +1205,6 @@ float cleat=step(.66,fract(dot(p,vec2(.41,.81))*7.3));
 rgb=rgb*(illum+fleck-ridges)*(1.-a.a*(.17+.085*cleat)-.05*grains.g);
 rgb=mix(rgb,rgb*vec3(1.17,1.09,1.01)+vec3(.026,.011,0.),churn*(.52+.34*cut)*(1.-.58*moisture));rgb*=mix(vec3(.96,.91,.87),vec3(1.),clamp(direct*shadow*1.85,0.,1.));
 for(int k=0;k<8;k++){vec2 dir=vec2(sin(lamps[k].z),cos(lamps[k].z));vec2 v=p-lamps[k].xy;float f=dot(v,dir);if(f>0.&&f<3.3){float side=abs(v.x*dir.y-v.y*dir.x);rgb+=vec3(.14,.09,.025)*clamp(1.-side/(.20+f*.25),0.,1.)*(1.-f/3.3)*lamps[k].w;}}}
-else{if(a.g<.019)discard;float deep=quant(clamp(a.g*1.6,0.,1.),7.,b);vec3 shallow=vec3(.70,.661,.423),teal=vec3(.299,.573,.522),pool=vec3(.205,.419,.423);rgb=mix(mix(shallow,teal,min(1.,deep*2.5)),pool,max(0.,(deep-.4)/.6));
-// Suspended sediment changes the colour in proportion to its optical path.
-float plume=quant(1.-exp(-grains.r*min(.9,a.g)*4.2),9.,b);rgb=mix(rgb,mix(vec3(.60,.492,.326),vec3(.48,.423,.29),deep),plume*.75);
-vec2 flow=d.rg;vec2 pp=p-vec2(.041,.062)*t;vec2 pattern=vec2(pp.x*.96+pp.y*.28,pp.y*2.7-pp.x*.48);float patches=noise(p*.76+t*.018);float phase=dot(p,normalize(flow+vec2(.08,.14)))*.65;float wave=sin(pattern.y*7.8+4.9*noise(pattern*.86)+2.4*noise(p*.89)-t*(1.05+min(1.,length(flow)))-phase);float slick=noise(pattern*vec2(2.8,2.1)+t*.08);
-float glint=step(.84,wave)*step(.64,slick)*step(.43,patches);float ripple=step(.68,wave)*step(.43,slick)*(.035+.055*m);rgb*=.91+.13*quant(patches,4.,b);
-float fres=pow(1.-clamp(dot(normalize(eye-P),n),0.,1.),2.);
-rgb+=vec3(.11,.16,.13)*quant(fres,4.,b)+vec3(.8,.85,.61)*ripple;rgb=mix(rgb,vec3(.81,.85,.64),glint*(.58+.31*fres));
-float froth=max(d.b,(1.-smoothstep(.025,.12,a.g))*.25);if((froth>.09&&grain>1.-froth*.27&&wave>.17)||(a.g<.057&&wave>.20&&dots>.51))rgb=vec3(.86,.87,.67);
-rgb*=mix(.78,1.,shadow);}}
 else{
 if(M>1.5&&M<2.5){vec2 wood=abs(n.z)>.6?vec2(P.x,P.y):abs(n.x)>.6?vec2(P.z,P.y):(abs(abs(P.x)-16.24)<abs(abs(P.z)-10.91)?vec2(P.z,P.x):vec2(P.x,P.z));float grainline=noise(vec2(wood.x*.94,wood.y*16.));float ring=sin(wood.y*48.+noise(wood*vec2(.24,6.))*7.);rgb*=.88+.18*step(.42,grainline)+.10*step(.77,ring)-.13*step(.82,grainline);}
 if(M>2.5&&M<3.5){float blades=hash(floor(p*9.));rgb=mix(vec3(.34,.393,.199),vec3(.55,.57,.274),quant(clamp(.26+.37*noise(p*.27)+.23*m+.14*step(.78,blades),0.,1.),6.,b));rgb+=(blades>.92?.045:blades<.08?-.033:0.);rgb*=.96+.10*noise(p*.15);}
@@ -1239,7 +1230,7 @@ precision highp float;uniform sampler2D image,edges;in vec2 uv;out vec4 outColor
 ivec2 off[3]=ivec2[3](ivec2(0,1),ivec2(-1,0),ivec2(1,0));float ink=0.;for(int i=0;i<3;i++){vec4 q=texelFetch(edges,clamp(p+off[i],ivec2(0),mx),0);if(q.a>0.&&q.a>e.a+.023)ink=max(ink,.77);if(q.a*e.a>0.&&distance(q.rgb,e.rgb)>.70)ink=max(ink,.36);}outColor=vec4(mix(c,vec3(.17,.159,.123),ink),1.);}`);
 const skyP=program(screenV,`#version 300 es
 precision highp float;in vec2 uv;out vec4 c;void main(){float a=uv.y*7.;float q=floor(a+mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y)*2.,4.)*.25)/7.;vec3 sky=mix(vec3(1.,.86,.62),vec3(.58,.72,.67),q);float bars=sin(uv.y*76.+sin(uv.x*13.)*.9+sin(uv.x*37.)*.28);if(bars>.77&&sin(uv.x*14.+uv.y*25.)>.15&&uv.y>.35)sky=mix(sky,vec3(.99,.88,.68),.33);c=vec4(sky,1);}`);
-function loc(p,n){return gl.getUniformLocation(p,n)}const U={};for(const n of ['vp','lightVP','model','mode','field','detail','soil','geology','shadowMap','eye','t','lamps'])U[n]=loc(sceneP,n);
+function loc(p,n){return gl.getUniformLocation(p,n)}const U={};for(const n of ['vp','lightVP','model','mode','field','soil','geology','shadowMap','eye','lamps'])U[n]=loc(sceneP,n);
 const shadowU=Object.fromEntries(['vp','model','mode','field'].map(n=>[n,loc(shadowP,n)]));
 function texture(internal,w,h,fmt,type){let tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,internal,w,h,0,fmt,type,null);for(const a of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,a,gl.NEAREST);for(const a of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,a,gl.CLAMP_TO_EDGE);return tx}
 const fieldTex=texture(gl.RGBA32F,NX,NZ,gl.RGBA,gl.FLOAT),detailT=texture(gl.RGBA32F,NX,NZ,gl.RGBA,gl.FLOAT);
@@ -1254,10 +1245,11 @@ function bindTex(slot,tx){gl.activeTexture(gl.TEXTURE0+slot);gl.bindTexture(gl.T
 const mainFB=gl.createFramebuffer();let colorTex,edgeTex,depthRB,resHeight=342,renderW,renderH;
 function resize(){let r=world.getBoundingClientRect(),H=Math.max(100,Math.round(Math.min(resHeight,r.height))),W=Math.max(120,Math.round(H*r.width/r.height));if(renderW===W&&renderH===H)return;world.width=renderW=W;world.height=renderH=H;
  if(colorTex){gl.deleteTexture(colorTex);gl.deleteTexture(edgeTex);gl.deleteRenderbuffer(depthRB)}colorTex=texture(gl.RGBA8,W,H,gl.RGBA,gl.UNSIGNED_BYTE);edgeTex=texture(gl.RGBA8,W,H,gl.RGBA,gl.UNSIGNED_BYTE);depthRB=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,depthRB);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,W,H);gl.bindFramebuffer(gl.FRAMEBUFFER,mainFB);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,colorTex,0);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,edgeTex,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depthRB);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);checkFB();gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
-function uploadFields(){const formed=typeof groundLoam!=='undefined';for(let i=0,k=0;i<N;i++,k+=4){texels[k]=h[i];texels[k+1]=w[i];texels[k+2]=wet[i];texels[k+3]=rut[i];detailTex[k]=vx[i];detailTex[k+1]=vz[i];detailTex[k+2]=foam[i];detailTex[k+3]=fresh[i];soilPixels[i*2]=Math.round(255*clamp(silt[i]/Math.max(.025,w[i])/.085,0,1));soilPixels[i*2+1]=Math.round(255*clamp(pack[i],0,1));
+function uploadFields(){const formed=typeof groundLoam!=='undefined';for(let i=0,k=0;i<N;i++,k+=4){texels[k]=h[i];texels[k+1]=w[i];texels[k+2]=wet[i];texels[k+3]=rut[i];detailTex[k]=vx[i];detailTex[k+1]=vz[i];detailTex[k+2]=foam[i];detailTex[k+3]=clamp(silt[i]/Math.max(.025,w[i])/.085,0,1);soilPixels[i*2]=Math.round(255*clamp(fresh[i],0,1));soilPixels[i*2+1]=Math.round(255*clamp(pack[i],0,1));
  geologyPixels[k]=formed?Math.round(255*groundLoam[i]):0;
  geologyPixels[k+1]=formed?Math.round(255*groundGravel[i]):0;
  geologyPixels[k+2]=formed?Math.round(255*groundRock[i]):0;}
+ prepareWater(w,texels);
  bindTex(4,geologyTex);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,NX,NZ,gl.RGBA,gl.UNSIGNED_BYTE,geologyPixels);
  bindTex(3,soilTex);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,NX,NZ,gl.RG,gl.UNSIGNED_BYTE,soilPixels);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);
  for(const [slot,tx,array] of [[0,fieldTex,texels],[1,detailT,detailTex]]){bindTex(slot,tx);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,NX,NZ,gl.RGBA,gl.FLOAT,array)}}
@@ -1302,6 +1294,207 @@ function prism(x,width,profile,col,mat=1,capTriangles){
 function mesh(arr,index){let vao=gl.createVertexArray(),buf=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(arr),gl.STATIC_DRAW);for(let [i,j,n] of [[0,0,3],[1,3,3],[2,6,3],[3,9,1]]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,40,j*4)}let idx=null;if(index){idx=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,idx);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(index),gl.STATIC_DRAW)}gl.bindVertexArray(null);return {vao,buf,idx,count:index?index.length:arr.length/10,index:!!index}}
 function bake(fn){data=[];T=I;fn();return mesh(data)}
 let gv=[],gi=[];for(let j=0;j<NZ;j++)for(let x=0;x<NX;x++){let i=j*NX+x;gv.push(x*DX-HX,0,j*DX-HZ,0,1,0,1,1,1,0);if(j<NZ-1&&x<NX-1)gi.push(i,i+NX,i+1,i+1,i+NX,i+NX+1)}const grid=mesh(gv,gi);gv=gi=null;
+// Shared by the standalone games. Keep all render data separate from the
+// solver. A wet triangle ends where its free surface intersects the sand,
+// rather than climbing the dry vertex on the far side of a bank.
+const waterIndices = new Uint16Array(6 * (NX - 1) * (NZ - 1));
+const waterVAO = gl?.createVertexArray(), waterBuffer = gl?.createBuffer();
+let waterCount = 0;
+function prepareWater(depth, packed) {
+  const limit = .018;
+  let count = 0;
+  for (let row = 0; row < NZ - 1; row++) {
+    for (let x = 0, i = row * NX; x < NX - 1; x++, i++) {
+      const a = depth[i] > limit, b = depth[i + 1] > limit;
+      const c = depth[i + NX] > limit, d = depth[i + NX + 1] > limit;
+      if (a || b || c) {
+        waterIndices[count++] = i;
+        waterIndices[count++] = i + NX;
+        waterIndices[count++] = i + 1;
+      }
+      if (b || c || d) {
+        waterIndices[count++] = i + 1;
+        waterIndices[count++] = i + NX;
+        waterIndices[count++] = i + NX + 1;
+      }
+    }
+  }
+  // Extrapolate the adjacent water level one vertex onto the bank. Negative
+  // depths only exist in the display texture. Unconnected ponds stay apart.
+  for (let k = 0; k < count; k++) {
+    const i = waterIndices[k];
+    if (depth[i] > limit || packed[4 * i + 1] < 0) continue;
+    const x = i % NX;
+    let sum = 0, weight = 0;
+    for (let j = i - NX; j <= i + NX; j += NX) {
+      if (j < 0 || j >= depth.length) continue;
+      for (let u = x ? j - 1 : j, last = x < NX - 1 ? j + 1 : j; u <= last; u++) {
+        if (depth[u] <= limit) continue;
+        const w = u === j || j === i ? 1 : .5;
+        sum += (h[u] + depth[u]) * w;
+        weight += w;
+      }
+    }
+    packed[4 * i + 1] = Math.min(.014, sum / weight - h[i]);
+  }
+  waterCount = count;
+  if (!gl || !count) return;
+  gl.bindVertexArray(waterVAO);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, waterBuffer);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, waterIndices, gl.DYNAMIC_DRAW, 0, count);
+  gl.bindVertexArray(null);
+}
+
+// One tiny, seamless source of filtered random samples for all the materials.
+// Its seed is private so creating a texture cannot change the simulation.
+function makeNoiseTile() {
+  let state = 0xe4a72f31;
+  const tile = new Uint8Array(128 * 128 * 4);
+  for (let i = 0; i < tile.length; i++) {
+    state ^= state << 13;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    tile[i] = state >>> 24;
+  }
+  const texture = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE7);
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 128, 128, 0, gl.RGBA, gl.UNSIGNED_BYTE, tile);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.activeTexture(gl.TEXTURE0);
+  return texture;
+}
+const noiseTile = gl && makeNoiseTile();
+const waterVS = `#version 300 es
+precision highp float;
+precision highp int;
+uniform mat4 VP, sunVP;
+uniform vec2 span;
+uniform highp sampler2D field, current;
+uniform float time;
+out vec3 P, lightCoord;
+out vec4 motion;
+out float depth;
+void main() {
+  ivec2 sz = textureSize(field, 0);
+  ivec2 i = ivec2(gl_VertexID % sz.x, gl_VertexID / sz.x);
+  vec2 p = (vec2(i) / vec2(sz - 1) - .5) * span;
+  vec2 level = texelFetch(field, i, 0).rg;
+  motion = texelFetch(current, i, 0);
+  depth = level.y;
+  float swell = min(.006, max(0., depth) * .027) * sin(dot(p, vec2(3., 5.)) - time * 2.);
+  P = vec3(p.x, level.x + depth + .003 + swell, p.y);
+  lightCoord = (sunVP * vec4(P, 1)).xyz * .5 + .5;
+  gl_Position = VP * vec4(P, 1);
+}`;
+const waterFS = `#version 300 es
+precision highp float;
+precision highp int;
+in vec3 P, lightCoord;
+in vec4 motion;
+in float depth;
+uniform highp sampler2D skyShadow;
+uniform sampler2D tile;
+uniform vec3 eye;
+uniform float time;
+uniform vec4 inlet, wake;
+layout(location = 0) out vec4 color;
+layout(location = 1) out vec4 edge;
+vec4 riffles(vec2 p) {
+  vec2 q = vec2(p.x * 1.75 + p.y * .64, p.y * 5.2 - p.x * .93);
+  return texture(tile, q / 128.);
+}
+void main() {
+  if (depth < .018) discard;
+  vec2 p = P.xz;
+  float speed = length(motion.xy);
+  vec2 current = motion.xy * (1.4 / (1. + speed));
+  // Two overlapping flow phases follow the measured current through bends.
+  // Each phase is invisible when it wraps, so offsets never grow without bound.
+  float phase = fract(time * .54 + texture(tile, p * (.38 / 128.)).a);
+  vec2 wind = p - time * vec2(.047, .106);
+  vec4 a = riffles(wind - current * ((phase - .5) / .54));
+  vec4 b = riffles(wind - current * ((fract(phase + .5) - .5) / .54));
+  vec4 ripple = mix(a, b, abs(phase * 2. - 1.));
+  vec4 chop = texture(tile, (vec2(p.y * 2. - p.x, p.x * 3. + p.y * 9.) +
+                            time * vec2(.44, -.63) + ripple.xy * 1.25) / 128.);
+  vec4 bed = texture(tile, (p * 5. + ripple.rg * .4) / 128.);
+  float roll = ripple.r * .67 + chop.g * .33;
+  vec3 n = normalize(vec3((ripple.g - .5) * .32, 1., (roll - .5) * .65));
+  vec3 toEye = normalize(eye - P);
+  float fresnel = 1. - clamp(dot(n, toEye), 0., 1.);
+  fresnel *= fresnel;
+  float lit = step(lightCoord.z - .0006, texture(skyShadow, lightCoord.xy).r);
+
+  // The bed shows through the shelves, with a darker channel and ochre silt.
+  float shoal = smoothstep(.012, .15, depth);
+  float deep = smoothstep(.08, .61, depth + (bed.r - .5) * .028);
+  vec3 sand = vec3(.66,.54,.335) + (bed.b - .5) * vec3(.15,.118,.067);
+  vec3 pool = mix(vec3(.282,.704,.620), vec3(.048,.318,.401), deep);
+  vec3 c = mix(sand, pool, shoal);
+  float silt = (1. - exp(-motion.a * min(.86, depth) * 4.2));
+  c = mix(c, mix(vec3(.66,.524,.29), vec3(.405,.367,.225), deep), silt * .82);
+  float net = abs(bed.g * .74 + ripple.b * .26 - .49);
+  c += vec3(.095,.089,.033) * (1. - smoothstep(.012,.064,net)) * shoal * (1. - deep);
+  c *= .93 + .16 * roll;
+
+  // Broken sky reflection, with the brightest sun flecks only on wave crests.
+  float sky = smoothstep(.48,.79,roll + fresnel * .18);
+  c = mix(c, vec3(.66,.881,.883), (.08 + .39 * fresnel + sky * .19) * (.45 + .55 * shoal));
+  c *= mix(vec3(.63,.72,.78), vec3(1.), lit);
+  float glint = smoothstep(.672,.763,roll) * smoothstep(.53,.75,ripple.a);
+  float crest = (1. - smoothstep(.012,.065,abs(roll - .66))) * smoothstep(.54,.77,ripple.b);
+  float shore = (1. - smoothstep(.022,.048,depth)) * smoothstep(.22,.56,ripple.g);
+  float white = max(glint, crest * .68) * (.28 + .72 * lit);
+
+  // Contact with the jet and a moving rig breaks the crests into foam.
+  float radius = length(p - inlet.xy);
+  float jet = smoothstep(0., .22, inlet.z) * (1. - smoothstep(.16, .99, radius));
+  float splash = jet * smoothstep(.4,.82,sin(radius * 23. - time * 9. + chop.a));
+  vec2 delta = p - wake.xy;
+  float travel = length(wake.zw);
+  vec2 dir = wake.zw / max(travel,.001);
+  float along = dot(delta,dir), across = abs(dot(delta,vec2(dir.y,-dir.x)));
+  float hull = smoothstep(.06,.95,travel) * (1. - smoothstep(.9,1.6,abs(along)));
+  float spray = hull * (1. - smoothstep(.02,.33,abs(across - .90 + along * .12)));
+  float foam = smoothstep(.57,.81,chop.b + .28 * ripple.a) *
+               clamp(motion.b * 1.55 + jet + spray, 0., 1.);
+  white = max(white, max(.69 * shore, max(splash, foam)));
+  if (inlet.w > .5) {
+    vec2 q = p * 1.32;
+    vec3 drop = texture(tile, (floor(q) + .5) / 128.).rgb;
+    float age = fract(time * 1.65 + drop.b);
+    float ring = length(fract(q) - (.28 + .44 * drop.xy)) - .28 * age;
+    white = max(white, (1. - smoothstep(.014,.042,abs(ring))) * (1. - age) * .78);
+  }
+  c = mix(c, vec3(.92,.994,.901), white);
+  color = vec4(floor(clamp(c, 0., 1.) * 40. + .5) / 40., 1.);
+  edge = vec4(.5, 1., .5, 0.);
+}`;
+const waterP = gl && program(waterVS, waterFS);
+const waterU = gl && Object.fromEntries(
+  ["VP", "sunVP", "span", "field", "current", "skyShadow", "tile", "eye", "time", "inlet", "wake"]
+    .map(name => [name, gl.getUniformLocation(waterP, name)])
+);
+function drawWater(camera, sun, extentX, extentZ, sourceX, sourceZ, storm, rig) {
+  if (!waterCount) return;
+  gl.useProgram(waterP);
+  gl.uniformMatrix4fv(waterU.VP, false, VP);
+  gl.uniformMatrix4fv(waterU.sunVP, false, sun);
+  gl.uniform2f(waterU.span, extentX, extentZ);
+  gl.uniform1i(waterU.field, 0);
+  gl.uniform1i(waterU.current, 1);
+  gl.uniform1i(waterU.skyShadow, 2);
+  gl.uniform1i(waterU.tile, 7);
+  gl.uniform3fv(waterU.eye, camera);
+  gl.uniform1f(waterU.time, time);
+  gl.uniform4f(waterU.inlet, sourceX, sourceZ, flow, +storm);
+  gl.uniform4f(waterU.wake, rig.x, rig.z, Math.sin(rig.yaw) * rig.speed, Math.cos(rig.yaw) * rig.speed);
+  gl.bindVertexArray(waterVAO);
+  gl.drawElements(gl.TRIANGLES, waterCount, gl.UNSIGNED_SHORT, 0);
+}
+
 const dark='#343936',rubber='#393b36',cleat='#56554a',metal='#777b6e',bright='#c5c5aa',amber='#e7a93b',yellow='#efbd4c',orange='#dc8147',sage='#91a078',glass='#638b8b',frame='#353f3b',lamp='#fff2ae';
 function bolt(x,y,z){box(x,y,z,.095,.09,.075,bright)}
 function badge(x,y,z,side){for(let k=0;k<3;k++)box(x,y+.02*k,z+.13*k,.035,.13,.075,k===0?'#fcde87':'#2e3732');box(x,y-.17,z+.13,.038,.045,.41,'#f0d59c')}
@@ -1732,9 +1925,9 @@ function objects(uniforms,includeWater){
  gl.uniform1i(uniforms.mode,0);draw(environment,I,uniforms);
  for(const [g,m] of sceneItems)draw(g,m,uniforms);
  if(movingSoil.count)draw(movingSoil,I,uniforms);
- if(includeWater){gl.uniform1i(uniforms.mode,2);draw(grid,I,uniforms)}
+ if(includeWater) drawWater(cameraEye,lightMatrix,HX*2,HZ*2,source[0],source[1],rain,vehicles[active]);
 }
-function render(dt){resize();cameraStep(dt);data=[];modelParts();updateMovingSoil();waterDetails();gl.useProgram(sceneP);gl.uniformMatrix4fv(U.lightVP,false,lightMatrix);gl.uniform1i(U.field,0);gl.uniform1i(U.detail,1);gl.uniform1i(U.soil,3);bindTex(3,soilTex);gl.uniform1i(U.geology,4);bindTex(4,geologyTex);gl.uniform1i(U.shadowMap,2);bindTex(0,fieldTex);bindTex(1,detailT);gl.uniform3fv(U.eye,cameraEye);gl.uniform1f(U.t,time);gl.uniform4fv(U.lamps,lampArray);gl.enable(gl.DEPTH_TEST);
+function render(dt){resize();cameraStep(dt);data=[];modelParts();updateMovingSoil();waterDetails();gl.useProgram(sceneP);gl.uniformMatrix4fv(U.lightVP,false,lightMatrix);gl.uniform1i(U.field,0);gl.uniform1i(U.soil,3);bindTex(3,soilTex);gl.uniform1i(U.geology,4);bindTex(4,geologyTex);gl.uniform1i(U.shadowMap,2);bindTex(0,fieldTex);bindTex(1,detailT);gl.uniform3fv(U.eye,cameraEye);gl.uniform4fv(U.lamps,lampArray);gl.enable(gl.DEPTH_TEST);
  // Draw the depth map from the same scene items and terrain as the color pass.
  gl.useProgram(shadowP);gl.uniform1i(shadowU.field,0);gl.uniformMatrix4fv(shadowU.vp,false,lightMatrix);
  gl.bindFramebuffer(gl.FRAMEBUFFER,shadowFB);gl.viewport(0,0,shadowSize,shadowSize);gl.clear(gl.DEPTH_BUFFER_BIT);
