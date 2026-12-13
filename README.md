@@ -4,7 +4,9 @@
 
 A pixel-art RC construction toy for the browser. Open **index.html** for Earthworks or **field/index.html** for the Field Simulator shown in the gameplay trailer. Each edition has its own controls in the game. Each game fits in one file and works offline. The hosted version can also use two Google Fonts.
 
-![Sandpit at the pit rim](verification/title.png)
+[Graphics review, matched drives and performance results](verification/debut/README.md)
+
+![Sandpit at the pit rim](verification/debut/earthworks.png)
 
 ## The field
 
@@ -42,9 +44,15 @@ The ground has fixed native layers and a mixed layer of moved soil. Cutting thro
 
 The Field Simulator tracks the truck load as a small heightfield attached to the bed. Its free surface slumps as the truck tips. Earthworks tracks a smaller cargo approximation with retained material composition and a movable load center. The field guide shows the material beneath the tool and the volume moving in clumps.
 
-WebGL 2 draws the displaced surfaces, articulated machinery, shadow map and pixel outline pass. A software renderer shares the same field and vehicle models on browsers without WebGL 2. Canvas 2D draws the transmitter and world markers. Web Audio creates all sound.
+WebGL 2 draws the displaced surfaces, articulated machinery, shadows and pixel outlines. Wheel and track contacts leave fine marks on top of the simulated ruts. The renderer uses the existing ground layers, moisture and compaction to shade the sand. Creek highlights follow the current, with shallow shelves, suspended sediment and foam where the stream breaks. These details use no external art files.
+
+Earthworks also has a software renderer that shares the field and vehicle models. Field Simulator requires WebGL 2 and offers a link to Earthworks when it is unavailable. Canvas 2D draws the transmitter and world markers. Web Audio creates all sound.
 
 ## Verification
+
+The [graphics review](verification/debut/README.md) includes matched captures, source hashes, browser tests and frame timings for both editions. The [surface test](verification/surfaces.cjs) checks track placement, water motion and label visibility. The [capture harness](verification/debut.py) reproduces the comparison.
+
+### Earlier simulation and rendering checks
 
 [Earthworks results](verification/results.json) · [Field Simulator results](verification/field-results.json) · [Granular sand comparison](verification/granular-comparison.jpg) · [Vehicle and water captures](verification/polish.jpg) · [Earthworks browser suite](verification/check.py) · [Field Simulator browser suite](verification/field.cjs)
 

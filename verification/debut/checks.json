@@ -1,0 +1,948 @@
+{
+  "renderer": "Chromium 158.0.8127.0, headless, WebGL2 via ANGLE SwiftShader and Earthworks Canvas 2D",
+  "base": "cb558287b0b1669e134b15dc103bbb7fca03ced4",
+  "passed": [
+    "steering",
+    "shadows",
+    "soft-shadows",
+    "contact",
+    "soil",
+    "hybrid-budget",
+    "grain-mesh",
+    "material",
+    "field-grains",
+    "earthwork-grains",
+    "earthmoving",
+    "surfaces",
+    "earthworks",
+    "field"
+  ],
+  "hash_input": "SHA-256 of h, water, suspended sediment, wet, pack, rut, qx, qz in that order as raw typed arrays, followed by the UTF-8 JSON serialization of the fleet. Baseline and branch values matched at every listed checkpoint.",
+  "sources_sha256": {
+    "earthworks": {
+      "base": "2a87fd5177f55119857d9a910ad5e49df0642c1e6b112968caf8d049465f691d",
+      "branch": "c3088025ffe4132fca9a02023bab870b5847c01fbac14b8ec41f52b5d4483ee1"
+    },
+    "field": {
+      "base": "aa98aa2e633b6e90b0702c3d7478d4c0e722f76bd00f80a62c3f1455f5373429",
+      "branch": "7e07d0751eed3f793c33f49061c39fd828c71d91ac1d1729a1456161bd6cccb0"
+    }
+  },
+  "matched_frames": {
+    "earthworks_shots": {
+      "render": [
+        880,
+        340
+      ],
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "frames": {
+        "open": {
+          "ticks": 0,
+          "view": 1,
+          "active": 0,
+          "hash": "7282164cd1ad4bf2bfd82158e009462963063d76f57377318a59a0a564c3fed8"
+        },
+        "creek": {
+          "ticks": 30,
+          "view": 2,
+          "active": 0,
+          "hash": "bc6237e07bc5207e545f9fb8e427def456873174055b4c8dec659543cd3ebbab"
+        },
+        "tracks": {
+          "ticks": 110,
+          "view": 2,
+          "active": 0,
+          "hash": "dd53fc172f81016f4e5090fec70607eef4b3b07c0c2b80aa7ea326bbde28596a"
+        },
+        "turn": {
+          "ticks": 110,
+          "view": 1,
+          "active": 0,
+          "hash": "dd53fc172f81016f4e5090fec70607eef4b3b07c0c2b80aa7ea326bbde28596a"
+        },
+        "overview": {
+          "ticks": 110,
+          "view": 0,
+          "active": 0,
+          "hash": "dd53fc172f81016f4e5090fec70607eef4b3b07c0c2b80aa7ea326bbde28596a"
+        },
+        "blade": {
+          "ticks": 45,
+          "view": 1,
+          "active": 0,
+          "hash": "ea28703a056ddb2e42c79cbf204f1ae6a5993bc85be1c3df9594dee9a54f0457"
+        },
+        "truck": {
+          "ticks": 127,
+          "view": 1,
+          "active": 2,
+          "hash": "ecb359bc0811c7c07a1e2bf2d819548666bfdcb5e8f14a10543b2d0189eae72a"
+        },
+        "water": {
+          "ticks": 154,
+          "view": 1,
+          "active": 1,
+          "hash": "93d56ce74568d7651657749fb627e5dc3acd9b6c34da85c57d50e5361361c29f"
+        },
+        "crossing": {
+          "ticks": 154,
+          "view": 2,
+          "active": 1,
+          "hash": "93d56ce74568d7651657749fb627e5dc3acd9b6c34da85c57d50e5361361c29f"
+        }
+      }
+    },
+    "earthworks_software": {
+      "render": [
+        660,
+        255
+      ],
+      "device": "Canvas 2D",
+      "frames": {
+        "open": {
+          "ticks": 0,
+          "view": 1,
+          "active": 0,
+          "hash": "7282164cd1ad4bf2bfd82158e009462963063d76f57377318a59a0a564c3fed8"
+        },
+        "creek": {
+          "ticks": 30,
+          "view": 2,
+          "active": 0,
+          "hash": "bc6237e07bc5207e545f9fb8e427def456873174055b4c8dec659543cd3ebbab"
+        },
+        "tracks": {
+          "ticks": 110,
+          "view": 2,
+          "active": 0,
+          "hash": "dd53fc172f81016f4e5090fec70607eef4b3b07c0c2b80aa7ea326bbde28596a"
+        },
+        "turn": {
+          "ticks": 110,
+          "view": 1,
+          "active": 0,
+          "hash": "dd53fc172f81016f4e5090fec70607eef4b3b07c0c2b80aa7ea326bbde28596a"
+        },
+        "overview": {
+          "ticks": 110,
+          "view": 0,
+          "active": 0,
+          "hash": "dd53fc172f81016f4e5090fec70607eef4b3b07c0c2b80aa7ea326bbde28596a"
+        },
+        "blade": {
+          "ticks": 45,
+          "view": 1,
+          "active": 0,
+          "hash": "ea28703a056ddb2e42c79cbf204f1ae6a5993bc85be1c3df9594dee9a54f0457"
+        },
+        "truck": {
+          "ticks": 127,
+          "view": 1,
+          "active": 2,
+          "hash": "ecb359bc0811c7c07a1e2bf2d819548666bfdcb5e8f14a10543b2d0189eae72a"
+        },
+        "water": {
+          "ticks": 154,
+          "view": 1,
+          "active": 1,
+          "hash": "93d56ce74568d7651657749fb627e5dc3acd9b6c34da85c57d50e5361361c29f"
+        },
+        "crossing": {
+          "ticks": 154,
+          "view": 2,
+          "active": 1,
+          "hash": "93d56ce74568d7651657749fb627e5dc3acd9b6c34da85c57d50e5361361c29f"
+        }
+      }
+    },
+    "earthworks_touch": {
+      "open": {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "hash": "7282164cd1ad4bf2bfd82158e009462963063d76f57377318a59a0a564c3fed8"
+      },
+      "start": {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "hash": "7164b5e9f4178db816d285f4642203d5b01fe9057dd61e9641391d58cde682c1"
+      },
+      "landscape": {
+        "viewport": {
+          "width": 844,
+          "height": 390
+        },
+        "hash": "7164b5e9f4178db816d285f4642203d5b01fe9057dd61e9641391d58cde682c1"
+      }
+    },
+    "field_shots": {
+      "render": [
+        794,
+        342
+      ],
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "frames": {
+        "open": {
+          "ticks": 0,
+          "view": 1,
+          "active": 0,
+          "hash": "9dd9d41a2472daeefd3d49fb795777dd7c73d947d1c3f2608faaffe7bfd2dc5c"
+        },
+        "creek": {
+          "ticks": 30,
+          "view": 2,
+          "active": 0,
+          "hash": "9968be685b33583a8525e01827a127086121298f3c4049ce72c8981e7fa8abdf"
+        },
+        "tracks": {
+          "ticks": 110,
+          "view": 2,
+          "active": 0,
+          "hash": "231f2d7cc4f7a45465fbfd19b4aa35aea026e52c14bb2f69dbdf72cd6ea6f9d5"
+        },
+        "turn": {
+          "ticks": 110,
+          "view": 1,
+          "active": 0,
+          "hash": "231f2d7cc4f7a45465fbfd19b4aa35aea026e52c14bb2f69dbdf72cd6ea6f9d5"
+        },
+        "overview": {
+          "ticks": 110,
+          "view": 0,
+          "active": 0,
+          "hash": "231f2d7cc4f7a45465fbfd19b4aa35aea026e52c14bb2f69dbdf72cd6ea6f9d5"
+        },
+        "blade": {
+          "ticks": 45,
+          "view": 2,
+          "active": 0,
+          "hash": "80e3e77d56aba5d97211cecb8022bac87241f2ebd189f2479d4a9982b4b83fbe"
+        },
+        "truck": {
+          "ticks": 127,
+          "view": 2,
+          "active": 2,
+          "hash": "f0a725303e469819ec7a060d7973050274a17aea1f61813f98068009acfc3350"
+        },
+        "water": {
+          "ticks": 103,
+          "view": 2,
+          "active": 0,
+          "hash": "658091bbb61d842d31fe45ddb6fdec5c30dd1f465e20e1329bbb47825d26e7d6"
+        }
+      }
+    },
+    "field_touch": {
+      "open": {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "hash": "9dd9d41a2472daeefd3d49fb795777dd7c73d947d1c3f2608faaffe7bfd2dc5c"
+      },
+      "start": {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "hash": "7e2b3afa254ee79b6a3fe4015353bddbae95cb3dc89146acbaa0751e38055724"
+      },
+      "landscape": {
+        "viewport": {
+          "width": 844,
+          "height": 390
+        },
+        "hash": "7e2b3afa254ee79b6a3fe4015353bddbae95cb3dc89146acbaa0751e38055724"
+      }
+    }
+  },
+  "normal_entry": {
+    "earthworks": {
+      "path": "/Sandpit/",
+      "loopback": {
+        "title": "Sandpit — RC Earthworks",
+        "sha256": "c3088025ffe4132fca9a02023bab870b5847c01fbac14b8ec41f52b5d4483ee1",
+        "visited": [
+          1,
+          2,
+          3,
+          0
+        ],
+        "lift": 0.9740000000000005,
+        "travel": 3.0541563997902403,
+        "chase": {
+          "render": [
+            880,
+            340
+          ],
+          "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "physics": 30,
+          "glError": 0,
+          "view": 2,
+          "active": 0
+        },
+        "errors": []
+      },
+      "from_disk": {
+        "initial": {
+          "render": [
+            880,
+            340
+          ],
+          "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "physics": 30,
+          "glError": 0,
+          "view": 2,
+          "active": 0
+        },
+        "final": {
+          "render": [
+            616,
+            238
+          ],
+          "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "physics": 20,
+          "glError": 0,
+          "view": 2,
+          "active": 0
+        },
+        "travel": 9.359206255627333,
+        "count": 120
+      }
+    },
+    "field": {
+      "path": "/Sandpit/field/",
+      "loopback": {
+        "title": "Sandpit — RC Field Simulator",
+        "sha256": "7e07d0751eed3f793c33f49061c39fd828c71d91ac1d1729a1456161bd6cccb0",
+        "visited": [
+          1,
+          2,
+          3,
+          0
+        ],
+        "lift": 0.8193333333333341,
+        "travel": 2.6831263304284625,
+        "chase": {
+          "render": [
+            794,
+            342
+          ],
+          "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "physics": 30,
+          "glError": 0,
+          "view": 2,
+          "active": 0
+        },
+        "errors": []
+      },
+      "from_disk": {
+        "initial": {
+          "render": [
+            794,
+            342
+          ],
+          "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "physics": 30,
+          "glError": 0,
+          "view": 2,
+          "active": 0
+        },
+        "final": {
+          "render": [
+            627,
+            270
+          ],
+          "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "physics": 30,
+          "glError": 0,
+          "view": 2,
+          "active": 0
+        },
+        "travel": 4.262482945189644,
+        "count": 120
+      }
+    }
+  },
+  "native_crops_xywh": {
+    "tracks": {
+      "source": "earthworks/turn.png",
+      "crop": [
+        385,
+        150,
+        700,
+        344
+      ]
+    },
+    "dozer": {
+      "source": "earthworks/blade.png",
+      "crop": [
+        345,
+        106,
+        700,
+        344
+      ]
+    },
+    "field": {
+      "source": "field/creek.png",
+      "crop": [
+        278,
+        194,
+        700,
+        344
+      ]
+    },
+    "water": {
+      "source": "earthworks/truck.png",
+      "crop": [
+        374,
+        178,
+        700,
+        344
+      ]
+    }
+  },
+  "surface_tests": [
+    {
+      "game": "earthworks",
+      "motion": {
+        "blue": 7854,
+        "moving": 1497,
+        "stable": 57049,
+        "flicker": 0,
+        "flow": 2401,
+        "silt": 6475,
+        "triangles": 3315,
+        "error": 0
+      },
+      "tracks": [
+        {
+          "lanes": [
+            43,
+            0,
+            43
+          ],
+          "visible": 1690
+        },
+        {
+          "lanes": [
+            43,
+            0,
+            43
+          ],
+          "visible": 4093
+        }
+      ],
+      "lifecycle": {
+        "dry": 0,
+        "single": 18,
+        "bank": -0.800000011920929,
+        "fresh": [
+          true,
+          false,
+          true
+        ],
+        "flooded": [
+          false,
+          false,
+          false
+        ],
+        "regraded": [
+          false,
+          false,
+          false
+        ],
+        "error": 0
+      }
+    },
+    {
+      "game": "field",
+      "motion": {
+        "blue": 5954,
+        "moving": 1358,
+        "stable": 110884,
+        "flicker": 0,
+        "flow": 1948,
+        "silt": 5614,
+        "triangles": 2065,
+        "error": 0
+      },
+      "tracks": [
+        {
+          "lanes": [
+            43,
+            0,
+            43
+          ],
+          "visible": 5825
+        },
+        {
+          "lanes": [
+            43,
+            0,
+            43
+          ],
+          "visible": 4316
+        }
+      ],
+      "lifecycle": {
+        "dry": 0,
+        "single": 18,
+        "bank": -0.800000011920929,
+        "fresh": [
+          true,
+          false,
+          true
+        ],
+        "flooded": [
+          false,
+          false,
+          false
+        ],
+        "regraded": [
+          false,
+          false,
+          false
+        ],
+        "error": 0
+      },
+      "landscape": {
+        "labels": 4,
+        "clipped": 0,
+        "covered": 0
+      }
+    }
+  ],
+  "shadow_tests": [
+    {
+      "version": "classic",
+      "height": 342,
+      "blade_lag_max_rgb": 0,
+      "terrain_lag_max_rgb": 0
+    },
+    {
+      "version": "classic",
+      "height": 238,
+      "blade_lag_max_rgb": 0,
+      "terrain_lag_max_rgb": 0
+    },
+    {
+      "version": "field",
+      "height": 342,
+      "blade_lag_max_rgb": 0,
+      "terrain_lag_max_rgb": 0
+    },
+    {
+      "version": "field",
+      "height": 238,
+      "blade_lag_max_rgb": 0,
+      "terrain_lag_max_rgb": 0
+    }
+  ],
+  "acceptance": {
+    "earthworks": {
+      "html_sha256": "c3088025ffe4132fca9a02023bab870b5847c01fbac14b8ec41f52b5d4483ee1",
+      "browser": "158.0.8127.0",
+      "transfers": {
+        "loader_to_truck_litres": 0.03196259581532483,
+        "excavator_to_truck_litres": 0.08363200283103302,
+        "truck_travel_before_tip": 4.149871048126746,
+        "final_sand_error_litres": 5.684341886080801e-13
+      },
+      "natural_breach": {
+        "clock": 30.333333333334,
+        "breaches": 1,
+        "breachPos": [
+          -2.8700787401574797,
+          2.842105263157894
+        ],
+        "initialCrest": 0.6919126207501645,
+        "crest": 0.472104498395009
+      },
+      "randomized_storm": {
+        "steps": 7200,
+        "seconds": 240,
+        "seed": 43439,
+        "visits": [
+          120,
+          120,
+          120,
+          120
+        ],
+        "peak_payload_litres": [
+          0,
+          0.5516621773547588,
+          0,
+          0.48
+        ],
+        "travel": [
+          26.496377463414664,
+          30.987713404830885,
+          46.538081388125526,
+          19.758640795473774
+        ],
+        "max_sand_error_litres": 5.343281372915953e-12,
+        "max_water_error_litres": 2.618243399865605e-10,
+        "minimum_terrain": -0.4473934542733448,
+        "maximum_terrain": 3.384023878305155,
+        "min_water": 0,
+        "min_sediment": 0,
+        "finite": true,
+        "control_mode": "gamepad"
+      },
+      "renderer": "WebGL2",
+      "cut_and_fill": {
+        "fixture": "Staged excavation positions and truck heading. Normal hydraulics and forward drive.",
+        "truck_travel": 7.471692871266178,
+        "completion": {
+          "seconds": 56.333333333332696,
+          "cut": 0.4081789993175826,
+          "berm": 2.126777843036271,
+          "basinA": 0.005707435482824891,
+          "basinB": 0,
+          "campDepth": 0,
+          "received": 2.8,
+          "delivered": 2.7999999999999994,
+          "cutDepth": 0.16701617476018904,
+          "crest": 1.0111008370048276
+        }
+      },
+      "creek_diversion": {
+        "fixture": "Excavator staged to build a camp berm and cut two channels with the inlet closed. Production hydraulics, deposition and flow.",
+        "excavated_litres": 12.334328369644556,
+        "berm_payload_litres": 7.7614545172077705,
+        "completion": {
+          "seconds": 339.33333333338766,
+          "cut": 4.869536804916832,
+          "berm": 9.410596110745056,
+          "basinA": 0.19071327148865333,
+          "basinB": 0.4564175693915734,
+          "campDepth": 0.0009683922012740804,
+          "received": 0,
+          "delivered": 0,
+          "cutDepth": 0,
+          "crest": -0.0993085230164501
+        }
+      },
+      "multitouch": {
+        "stick_inputs": {
+          "drive": 0.7179491447679924,
+          "turn": 0.1282051726654693,
+          "lift": 0.6666668089397582,
+          "side": 0.41025601900540865,
+          "dig": 0,
+          "dump": 0,
+          "feather": 0
+        },
+        "released": {
+          "drive": 0,
+          "turn": 0,
+          "lift": 0,
+          "side": 0,
+          "dig": 0,
+          "dump": 0,
+          "feather": 0
+        },
+        "active_after_switch": 1,
+        "fine_mode": "true"
+      },
+      "console_errors": [],
+      "page_errors": []
+    },
+    "field": {
+      "html_sha256": "7e07d0751eed3f793c33f49061c39fd828c71d91ac1d1729a1456161bd6cccb0",
+      "reports": [
+        {
+          "name": "dozer",
+          "ticks": 46,
+          "sandError": -1.1368683772161603e-13,
+          "waterError": 2.5599314334989742e-14,
+          "finite": true,
+          "glError": 0,
+          "airborneSand": 0.1596664217043869,
+          "breaches": 0,
+          "campDepth": 0,
+          "basins": [
+            0,
+            0
+          ],
+          "worked": 3.147573619896129,
+          "payload": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "loader digging",
+          "ticks": 94,
+          "sandError": -1.0231815394945443e-12,
+          "waterError": 1.2923689896027213e-15,
+          "finite": true,
+          "glError": 0,
+          "airborneSand": 0.013436585625941041,
+          "breaches": 0,
+          "campDepth": 0,
+          "basins": [
+            0,
+            0
+          ],
+          "worked": 6.894180698947008,
+          "payload": [
+            0,
+            3.56287954420309,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "loader to truck",
+          "ticks": 123,
+          "sandError": 1.4779288903810084e-12,
+          "waterError": -1.0448239495808309e-14,
+          "finite": true,
+          "glError": 0,
+          "airborneSand": 0.0004120934232024196,
+          "breaches": 0,
+          "campDepth": 0,
+          "basins": [
+            0,
+            0
+          ],
+          "worked": 10.457060243150101,
+          "payload": [
+            0,
+            0,
+            3.5628795442030907,
+            0
+          ]
+        },
+        {
+          "name": "truck unloading",
+          "ticks": 182,
+          "sandError": -1.9326762412674725e-12,
+          "waterError": -1.366962099069724e-14,
+          "finite": true,
+          "glError": 0,
+          "airborneSand": 0.03832575066575415,
+          "breaches": 0,
+          "campDepth": 0,
+          "basins": [
+            0,
+            0
+          ],
+          "worked": 11.233156694131623,
+          "payload": [
+            0,
+            0,
+            2.7867830932215676,
+            0
+          ]
+        },
+        {
+          "name": "excavator cut",
+          "ticks": 207,
+          "sandError": -1.4779288903810084e-12,
+          "waterError": 1.740274591099933e-14,
+          "finite": true,
+          "glError": 0,
+          "airborneSand": 0.10699982530861547,
+          "breaches": 0,
+          "campDepth": 0,
+          "basins": [
+            0,
+            0
+          ],
+          "worked": 20.443356958358084,
+          "payload": [
+            0,
+            0,
+            1.6490365277697407,
+            6.999752200812109
+          ]
+        },
+        {
+          "name": "levee",
+          "ticks": 720,
+          "sandError": 4.547473508864641e-13,
+          "waterError": -2.564892742640268e-13,
+          "finite": true,
+          "glError": 0,
+          "airborneSand": 0,
+          "breaches": 0,
+          "campDepth": 0,
+          "basins": [
+            0,
+            0
+          ],
+          "worked": 0,
+          "payload": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "natural levee breach",
+          "ticks": 1380,
+          "sandError": 4.547473508864641e-13,
+          "waterError": 1.7608137170554983e-13,
+          "finite": true,
+          "glError": 0,
+          "airborneSand": 0,
+          "breaches": 1,
+          "campDepth": 0,
+          "basins": [
+            0,
+            0
+          ],
+          "worked": 0,
+          "payload": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "180 seconds randomized gamepad and rain",
+          "ticks": 5400,
+          "sandError": -3.410605131648481e-13,
+          "waterError": 5.46123146705213e-11,
+          "finite": true,
+          "glError": 0,
+          "airborneSand": 0.0004617163614252962,
+          "breaches": 0,
+          "campDepth": 1.8472452618090967,
+          "basins": [
+            1,
+            1
+          ],
+          "worked": 92.16987772227839,
+          "payload": [
+            0,
+            0.7441566662817588,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "multitouch",
+          "ticks": 30,
+          "sandError": -5.684341886080801e-13,
+          "waterError": -9.537509670920485e-15,
+          "finite": true,
+          "glError": 0,
+          "airborneSand": 0.20042634323000683,
+          "breaches": 0,
+          "campDepth": 0,
+          "basins": [
+            0,
+            0
+          ],
+          "worked": 3.9824410266966654,
+          "payload": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "two-basin diversion",
+          "ticks": 5280,
+          "sandError": -2.8421709430404007e-12,
+          "waterError": -1.644906433284632e-12,
+          "finite": true,
+          "glError": 0,
+          "airborneSand": 0,
+          "breaches": 0,
+          "campDepth": 0,
+          "basins": [
+            0.9317221209086879,
+            1
+          ],
+          "worked": 0,
+          "payload": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "proof": {
+        "simulatedSeconds": 180,
+        "units": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "maxError": 1.7053025658242404e-12
+      },
+      "errors": [],
+      "touch": {
+        "drive": 0.7598784194528876,
+        "steer": 0,
+        "hy": -0.6079027355623101,
+        "hx": 0.25329280648429586,
+        "reach": 0,
+        "curl": 0
+      },
+      "earthworks": {
+        "excavatedLitres": 38.57580746183034,
+        "bermLitres": 25.07427485018972
+      }
+    },
+    "field_aligned": {
+      "method": "Both acceptance scripts received a DOMContentLoaded listener calling window.sandpitQA.pause() just before navigation. Both HTML files were unmodified. With a common start tick the ten checkpoints and remaining report fields matched, except the source hash.",
+      "before_sha256": "aa98aa2e633b6e90b0702c3d7478d4c0e722f76bd00f80a62c3f1455f5373429",
+      "final_sha256": "7e07d0751eed3f793c33f49061c39fd828c71d91ac1d1729a1456161bd6cccb0",
+      "matched_ticks": [
+        44,
+        92,
+        121,
+        180,
+        205,
+        720,
+        1380,
+        5400,
+        30,
+        5280
+      ]
+    }
+  },
+  "image_sha256": {
+    "dozer.png": "16fbd1e160dd6ff96f77d1243b5024b4175a0c58bb7c2a4a479f4f7a17abd547",
+    "earthworks.png": "4909b19369084c18847848553f435cafa96ea1efd2187be46fad7076985e8303",
+    "field-landscape.png": "2ef1993e1d8df450398fa39b6e1ffca910fea846b5702cfeb1a9072296ba8989",
+    "field.png": "a6857b5a37b78eadd96cdff359aa092625b08c8bb57e345cee2c0204a8c98c07",
+    "portrait.png": "5f0ac391449050fb0762baa650f88ed100bb97bfeea88e8e8bafcf2959099db2",
+    "tracks.png": "d9cb00b490789e89388c053fc99dd23eaafa5b0051dd344c60d165a6da26dda6",
+    "water.png": "bd0b287cb870ff63397e0df7260446cf1e18c406e25bd4ac91acf603f83310da"
+  },
+  "webgl_disabled": {
+    "browser": "158.0.8127.0",
+    "start": "field/index.html",
+    "destination": "index.html",
+    "file_sha256": {
+      "field/index.html": "7e07d0751eed3f793c33f49061c39fd828c71d91ac1d1729a1456161bd6cccb0",
+      "index.html": "c3088025ffe4132fca9a02023bab870b5847c01fbac14b8ec41f52b5d4483ee1"
+    },
+    "field_unavailable_text": "This edition needs WebGL 2. Earthworks can draw the sandbox in software on this device.\n\nPlay Sandpit Earthworks",
+    "expected_field_page_error": [
+      "WebGL 2 unavailable"
+    ],
+    "earthworks_canvas": true,
+    "chase_travel": 3.2139486594501254,
+    "switched_to_truck": true,
+    "earthworks_errors": [],
+    "console_errors": []
+  }
+}
