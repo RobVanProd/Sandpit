@@ -44,22 +44,46 @@ async function exercise(browser, field) {
     gl.uniform1f = (location, t) => uniform(location, location === waterU.time ? t + .42 : t);
     const later = pixels();
     gl.uniform1f = uniform;
-    let blue = 0, moving = 0, stable = 0, flicker = 0;
+    // Isolate the GPU velocity and sediment channels at identical view,
+    // time and shoreline. Restore the real texture before driving.
+    const current = field ? detailTex : flowPixels;
+    function upload(samples) {
+      gl.activeTexture(field ? gl.TEXTURE1 : gl.TEXTURE3);
+      gl.bindTexture(gl.TEXTURE_2D, field ? detailT : flowTex);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, NX, NZ, gl.RGBA, gl.FLOAT, samples);
+    }
+    const redirected = current.slice(), muddy = current.slice();
+    for (let i = 0; i < current.length; i += 4) {
+      redirected[i] = 2;
+      redirected[i+1] = -.75;
+      muddy[i+3] = 1;
+    }
+    upload(redirected);
+    const shifted = pixels();
+    upload(muddy);
+    const silted = pixels();
+    upload(current);
+    const restored = pixels();
+    let blue = 0, moving = 0, stable = 0, flicker = 0, flow = 0, silt = 0;
     for (let i = 0; i < first.length; i += 4) {
       const delta = other => Math.abs(first[i] - other[i]) + Math.abs(first[i+1] - other[i+1])
         + Math.abs(first[i+2] - other[i+2]);
-      if (delta(repeat)) flicker++;
+      if (delta(repeat) || delta(restored)) flicker++;
       if (first[i+1] > first[i]+28 && first[i+2] > first[i]+24) {
         blue++;
         if (delta(later) > 15) moving++;
+        if (delta(shifted) > 15) flow++;
+        if (silted[i] - first[i] > 12 && first[i+2] - silted[i+2] > 8) silt++;
       }
       if (first[i] > first[i+2]+60 && !delta(later)) stable++;
     }
-    return {blue, moving, stable, flicker, triangles: waterCount/3, error: gl.getError()};
+    return {blue, moving, stable, flicker, flow, silt, triangles: waterCount/3, error: gl.getError()};
   }, field);
   assert.equal(motion.error, 0);
   assert.equal(motion.flicker, 0, 'Redrawing an unchanged scene should be stable');
   assert(motion.moving > 500 && motion.moving / motion.blue > .1, JSON.stringify(motion));
+  assert(motion.flow > 200, 'Reflections respond to the direction of flow');
+  assert(motion.silt > 200, 'Suspended silt warms the channel color');
   assert(motion.stable > 10000, 'Dry ground stays still when the creek animates');
 
   const tracks = [];
@@ -80,22 +104,53 @@ async function exercise(browser, field) {
         const x = rig.x - s * tail, z = rig.z - c * tail;
         points.push([-width, 0, width].map(offset => [x + c * offset, z - s * offset]));
       }
-      if (field) qa.draw();
-      else qa.render(0);
+      // Inspect pad-level detail at a driving distance. The wide overview
+      // deliberately fades sub-pixel edges into the physical rut.
+      if (field) {
+        qa.view(2);
+        qa.draw(90);
+      } else {
+        qa.camera(unit ? .2 : 1.4, 3.65);
+        qa.view(1);
+        qa.render(0);
+      }
       const read = () => [0, 1, 2].map(lane =>
         points.filter(p => treadMarks.sample(...p[lane]) !== 128).length);
       const lanes = read();
+      const {drawingBufferWidth: pw, drawingBufferHeight: ph} = gl;
+      function readGround() {
+        const bytes = new Uint8Array(pw*ph*4);
+        render(0);
+        gl.readPixels(0, 0, pw, ph, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
+        return bytes;
+      }
+      // Clearing the detail map alone must change the rendered ground, even
+      // when the broad physical rut and compaction are still present.
+      const marked = readGround();
+      treadMarks.clear();
+      treadMarks.update(field ? w : water);
+      const plain = readGround();
+      let visible = 0;
+      for (let i = 0; i < plain.length; i += 4)
+        if (Math.abs(marked[i] - plain[i]) > 9) visible++;
+      qa.step(5); // Leave fresh marks for the reset check.
+      const s = Math.sin(rig.yaw), c = Math.cos(rig.yaw);
+      points.push([-width, 0, width].map(offset =>
+        [rig.x - s*tail + c*offset, rig.z - c*tail - s*offset]));
+      const stamped = read()[0] > 0;
       if (field) qa.scenario(0);
       else qa.reset(0);
-      return {lanes, afterReset: read(), error: gl.getError()};
+      return {lanes, visible, stamped, afterReset: read(), error: gl.getError()};
     }, {field, unit});
     await page.keyboard.up('w');
     await page.keyboard.up('i');
     assert.equal(result.error, 0);
+    assert(result.visible > 20, JSON.stringify({field, unit, result}));
+    assert(result.stamped, 'Check reset with a fresh imprint');
     assert.deepEqual(result.afterReset, [0, 0, 0]);
     const [left, center, right] = result.lanes;
     assert(left > 20 && right > 20 && center === 0, JSON.stringify({field, unit, result}));
-    tracks.push(result.lanes);
+    tracks.push({lanes:result.lanes, visible:result.visible});
   }
 
   const lifecycle = await page.evaluate(field => {
@@ -138,9 +193,42 @@ async function exercise(browser, field) {
   assert.deepEqual(lifecycle.fresh, [true, false, true]);
   assert.deepEqual(lifecycle.flooded, [false, false, false]);
   assert.deepEqual(lifecycle.regraded, [false, false, false]);
+  let landscape;
+  if (field) {
+    // Recreate a short phone viewport. Catch clipped text and the Basin B
+    // marker covering the parked dump truck before the player starts driving.
+    await page.setViewportSize({ width: 844, height: 390 });
+    landscape = await page.evaluate(() => {
+      sandpitQA.scenario(0);
+      sandpitQA.view(1);
+      sandpitQA.draw(90);
+      const canvas = document.getElementById('markers');
+      const ctx = canvas.getContext('2d');
+      const {width, height} = canvas.getBoundingClientRect();
+      const boxes = [];
+      const fill = ctx.fillRect.bind(ctx);
+      ctx.fillRect = (x,y,w,h) => {
+        if (w > 12 && h === 16) boxes.push([x,y,x+w,y+h]);
+        fill(x,y,w,h);
+      };
+      markDraw();
+      ctx.fillRect = fill;
+      const cabs = vehicles.map(rig => {
+        const [u,v] = project(rig.x,rig.y+1.1,rig.z);
+        return [(u*.5+.5)*width, (.5-v*.5)*height];
+      });
+      return {
+        labels: boxes.length,
+        clipped: boxes.filter(([l,t,r,b]) => l<0 || t<0 || r>width || b>height).length,
+        covered: boxes.filter(([l,t,r,b]) =>
+          cabs.some(([x,y]) => x>l && y>t && x<r && y<b)).length,
+      };
+    });
+    assert.deepEqual(landscape, {labels:4, clipped:0, covered:0});
+  }
   assert.deepEqual(errors, []);
   await page.close();
-  console.log(JSON.stringify({game: field ? 'field' : 'earthworks', motion, tracks, lifecycle}));
+  console.log(JSON.stringify({game: field ? 'field' : 'earthworks', motion, tracks, lifecycle, landscape}));
 }
 
 (async () => {
