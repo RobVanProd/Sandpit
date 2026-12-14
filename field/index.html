@@ -457,10 +457,10 @@ function initYard(id){
 }
 function footprint(x,z,rx,rz,ang,fn){let r=Math.max(rx,rz),c=Math.cos(ang),s=Math.sin(ang);let x0=clamp(Math.ceil((x-r+HX)/DX),0,NX-1),x1=clamp(Math.floor((x+r+HX)/DX),0,NX-1),z0=clamp(Math.ceil((z-r+HZ)/DX),0,NZ-1),z1=clamp(Math.floor((z+r+HZ)/DX),0,NZ-1);
  for(let j=z0;j<=z1;j++)for(let k=x0;k<=x1;k++){let dx=k*DX-HX-x,dz=j*DX-HZ-z;let a=(dx*c-dz*s)/rx,b=(dx*s+dz*c)/rz,p=1-a*a-b*b;if(p>0)fn(j*NX+k,p)}}
-function remove(x,z,rx,rz,yaw,depth,budget=Infinity,cutMaterial=null){
+function remove(x,z,rx,rz,yaw,depth,budget=Infinity,cutMaterial=null,floor=-Infinity){
  let taken=0;const parts={loam:0,gravel:0};
  footprint(x,z,rx,rz,yaw,(i,p)=>{
-  const d=Math.max(0,Math.min(budget-taken,h[i]-groundBed[i],p*depth/groundHardness(i)));
+  const d=Math.max(0,Math.min(budget-taken,h[i]-Math.max(groundBed[i],floor),p*depth/groundHardness(i)));
   takeGround(i,d,parts);taken+=d;fresh[i]=Math.min(1,fresh[i]+d*5)
  });
  groundMixture(taken,parts,cutMaterial);
@@ -534,9 +534,34 @@ function toolJoints(v,m){let l=v.lift,cu=v.curl;const j=(base,...args)=>matmul(b
   return {base,arm,tool:matmul(arm,localTool),lip:loaderEdge,localTool,bucketAngle}
  }
  if(v.type===2){let tool=j(m,0,.98,-1.54,0,-l*.98);return {tool,lip:[0,.09,-.31]}}
- let base=j(m,0,1.15,0,v.swing),reach=1.65+1.4*v.stick+.25*Math.cos(l*2)-.47+.58*(1-v.stick),rise=-1.44+l*2.64,dist=clamp(Math.hypot(reach,rise),.34,3.149);
- let up=Math.atan2(rise,reach)+Math.acos(clamp((dist*dist+1.74**2-1.41**2)/(2*dist*1.74),-1,1)),bend=Math.acos(clamp((dist*dist-1.74**2-1.41**2)/(2*1.74*1.41),-1,1));
- let arm=j(base,.42,.53,.47,0,-up),stick=j(arm,0,0,1.74,0,bend),tool=j(stick,0,0,1.41,0,.31+(.52-cu)*1.56);return {base,arm,stick,tool,lip:[0,-.29,.62]}}
+ // The bucket faces back toward the tracks. Its wrist stays at the
+ // end of the stick while the teeth roll down, then in under the pin.
+ const base=j(m,0,1.15,0,v.swing);
+ const reach=1.76+.82*v.stick+.25*Math.cos(l*2);
+ const span=Math.sqrt(3.149**2-reach**2),request=Math.max(-span,-1.56+l*2.76+.50*Math.sin(Math.PI*l));
+ // Lead with the teeth, rolling in faster toward the end of the stroke.
+ // This edition tips automatically as the boom passes the carry position.
+ const tipOver=clamp((l-.61)*5,0,1);
+ const tilt=Math.max(1.50-1.78*cu**3,1.36*tipOver-.28)+Math.atan2(-base[9],base[5]);
+ const lip=[0,-.705,.68];
+ let rise=request;
+ for(let i=0;;i++){
+   const dist=Math.hypot(reach,rise);
+   const up=Math.atan2(rise,reach)+Math.acos(clamp((dist*dist+1.74**2-1.41**2)/(2*dist*1.74),-1,1));
+   const bend=Math.acos(clamp((dist*dist-1.74**2-1.41**2)/(2*1.74*1.41),-1,1));
+   const arm=j(base,.42,.53,.47,0,-up),stick=j(arm,0,0,1.74,0,bend);
+   const tool=j(stick,0,0,1.41,Math.PI,clamp(bend-up+tilt,.64,2.53));
+   // Keep the heel clear while permitting the exposed teeth to cut a bank.
+   const edge=pt(tool,lip),heel=pt(tool,[0,-.715,.19]);
+   let gap=-Infinity;
+   for(const p of [edge,heel])for(const s of [-.31,.31]){
+     gap=Math.max(gap,sample(h,p[0]+s*tool[0],p[2]+s*tool[2])-p[1]-s*tool[1]-(p===edge?.32:.055+.14*Math.max(0,-tool[9])));
+   }
+   const next=clamp(rise+gap/base[5],request,Math.min(1.20,span));
+   if(i===3||Math.abs(next-rise)<.001)return {base,arm,stick,tool,lip};
+   rise=next;
+ }
+}
 // Rigid collision proxies follow the same local joints as the visible machine.
 // The dump body uses separate sheets so a raised bucket can enter its open top.
 function vehicleSolids(v){
@@ -603,9 +628,9 @@ function vehicleSolids(v){
   solid(rig.base,.51,.66,-.55,.86,.48,1.28);
   solid(rig.arm,.04,.05,.86,.48,.31,1.84);
   solid(rig.stick,.08,.02,.69,.40,.21,1.51);
-  solid(rig.tool,0,-.26,.40,.86,.11,.69);
-  solid(rig.tool,0,.03,.07,.86,.52,.10);
-  for(let s of [-1,1])solid(rig.tool,s*.40,-.133,.27,.08,.28,.53);
+  solid(rig.tool,0,-.675,.46,.86,.11,.69);
+  solid(rig.tool,0,-.385,.13,.86,.52,.10);
+  for(let s of [-1,1])solid(rig.tool,s*.40,-.548,.33,.08,.28,.53);
  }
  return list;
 }
@@ -851,8 +876,8 @@ function transferIntoTool(p,body,oldX,oldY,oldZ){
  const [px,py,pz]=pointInTool(previous,oldX,oldY,oldZ);
  const isBed=v.type===2;
  const halfWidth=isBed?.93:v.type===1?loaderLipHalf-.06:.41;
- const rear=isBed?-.19:v.type===1?-.30:.06,end=isBed?2.11:v.type===1?1.05:.68;
- const floorY=isBed?bedBinHeight(v.bedPile[bedBin(x,z)]):v.type===1?-.265:-.24;
+ const rear=isBed?-.19:v.type===1?-.30:.12,end=isBed?2.11:v.type===1?1.05:.68;
+ const floorY=isBed?bedBinHeight(v.bedPile[bedBin(x,z)]):v.type===1?-.265:-.655;
  const contact=floorY+p.radius;
  const crosses=py>=contact-.045&&y<=contact;
  const entersLip=!isBed&&pz>end&&z<=end&&y>floorY-.06&&y<floorY+.49;
@@ -999,7 +1024,32 @@ function toolBitePressure(x,z,effort,contact){
  const hardness=groundHardness(at(x,z));
  return clamp((hardness-1)*effort*contact*.55,0,.75);
 }
+// Cut only the part of a tooth stroke that travels in toward the tracks.
+// Keep the existing parcel split, layer composition and per-cell volume units.
+function excavatorCut(v,before,after,heading){
+ const sn=Math.sin(heading),cs=Math.cos(heading),width=.81/5;
+ let amount=0;
+ if(before.tool[9]>=0||before.tool[5]<0||v.curl>=.94)return 0;
+ for(let i=-2;i<=2;i++){
+   const tooth=[i*.151,after.lip[1],after.lip[2]];
+   const a=pt(before.tool,tooth),b=pt(after.tool,tooth);
+   const pull=(a[0]-b[0])*sn+(a[2]-b[2])*cs;
+   if(pull<=0)continue;
+   const x=(a[0]+b[0])*.5,z=(a[2]+b[2])*.5,y=(a[1]+b[1])*.5;
+   const depth=clamp(sample(h,x,z)-y,0,.31);
+   if(!depth)continue;
+   const material={},swept=width*pull*depth/AREA;
+   const cut=remove(x,z,DX,DX,heading,swept*.65,Math.min(swept,v.capacity-v.payload),material,y);
+   if(!cut)continue;
+   const spilled=emitStream(x+sn*.10,Math.max(sample(h,x,z),y)+.08,z+cs*.10,
+     heading,-.53,1.9,cut*.24,3,'cut',.14,2,material);
+   holdCargo(v,cut-spilled,material);
+   amount+=cut;
+ }
+ return amount;
+}
 function workMachine(v,dt,ctl){let type=v.type,f=fine?.43:1;let hy=ctl.hy*f,hx=ctl.hx*f,reach=ctl.reach*f,oldLift=v.lift;
+ const oldStick=v.stick,oldCurl=v.curl;
  let curlInput=ctl.curl;
  const actuators={};
  if(hy)actuators.lift=clamp(v.lift+hy*dt*(type===2?.47:.59),0,1);
@@ -1024,8 +1074,9 @@ function workMachine(v,dt,ctl){let type=v.type,f=fine?.43:1;let hy=ctl.hy*f,hx=c
      }
    }
  }
- let loader=type===1?toolJoints(v,pose(v.x,v.y+.045,v.z,v.yaw,v.pitch,v.roll)):null;
- let [x,z,a,lipY]=tipPoint(v,loader),sn=Math.sin(a),cs=Math.cos(a),amount=0,bitePressure=0;
+ const mount=(type===1||type===3)?pose(v.x,v.y+.045,v.z,v.yaw,v.pitch,v.roll):null;
+ const tool=mount?toolJoints(v,mount):null,loader=type===1?tool:null;
+ let [x,z,a,lipY]=tipPoint(v,tool),sn=Math.sin(a),cs=Math.cos(a),amount=0,bitePressure=0;
  if(type===0){let advance=Math.max(0,v.speed),depth=Math.max(0,.54-v.lift);if(depth>.001&&advance>.01){let tilt=(v.curl-.5)*.8;for(let s=-1;s<=1;s++){let xx=x+cs*s*.79,zz=z-sn*s*.79;
     const contact=clamp(sample(h,xx,zz)-lipY+.19+s*tilt*.3,0,.74),material={};
     bitePressure=Math.max(bitePressure,toolBitePressure(xx,zz,advance,contact));
@@ -1033,8 +1084,8 @@ function workMachine(v,dt,ctl){let type=v.type,f=fine?.43:1;let hy=ctl.hy*f,hx=c
      advance*.80+.40,2.3+advance*1.12,cut,v.type,'blade',.27,2,material);
     if(lifted<cut)deposit(xx,zz,.49,.42,a,cut-lifted,material);
     amount+=lifted}}}
- if(type===1||type===3){let contact=clamp((sample(h,x,z)-lipY+.18)*1.9,0,1);
- let digging=type===1?Math.max(0,v.speed*.68,hx,-hy*.45):Math.max(0,-hy,Math.abs(reach)*.65,curlInput,.32*Math.abs(hx));
+ if(type===1||type===3){
+ let digging=type===1?Math.max(0,v.speed*.68,hx,-hy*.45):Math.max(0,-reach,curlInput);
  if(digging>.01&&v.payload<v.capacity){
   if(loader){
    // Take three passes across the actual edge, including either side on a bank.
@@ -1050,14 +1101,11 @@ function workMachine(v,dt,ctl){let type=v.type,f=fine?.43:1;let hy=ctl.hy*f,hx=c
     if(cut>0)holdCargo(v,cut-spilled,material);
     amount+=cut;
    }
-  }else if(contact>.01){
-   const material={};
-   bitePressure=toolBitePressure(x,z,digging,contact);
-   const cut=remove(x,z,.49,.53,a,dt*1.7*contact*digging,v.capacity-v.payload,material);
-   const loose=cut*.24;
-   const spilled=loose>0?emitStream(x+sn*.10,Math.max(sample(h,x,z),lipY)+.08,z+cs*.10,
-    a,-.53,1.9,loose,type,'cut',.14,2,material):0;
-   if(cut>0)holdCargo(v,cut-spilled,material);
+  }else if((v.stick<oldStick||v.curl>oldCurl)&&ctl.curl>=0){
+   // Compare accepted actuator poses in the same swing frame.
+   const before=toolJoints({...v,lift:oldLift,stick:oldStick,curl:oldCurl},mount);
+   const cut=excavatorCut(v,before,tool,a);
+   if(cut>0)bitePressure=toolBitePressure(x,z,digging,1);
    amount+=cut;
   }
  }
@@ -2202,21 +2250,21 @@ const boomSaddle=bake(()=>{
     prism(.42+s*.206,.072,[[.26,.138],[.68,.138],[.57,.552],[.46,.627],[.317,.51]],amber);
   box(.783,.521,.647,.117,.252,.16,amber);
 });
-const digBucket=bake(()=>{
+const digBucket=bake(()=>local(pose(0,-.415,.06),()=>{
   const outer=[[.067,.32],[.067,-.055],[.13,-.30],[.62,-.29]];
   const inner=[[.129,.32],[.129,-.033],[.172,-.222],[.62,-.229]];
   for(let i=0;i<outer.length-1;i++)prism(0,.81,[outer[i],outer[i+1],inner[i+1],inner[i]],i===2?'#77715f':'#655f4e');
   for(let s of [-1,1]){
     prism(s*.402,.075,[[.067,.32],[.067,-.055],[.13,-.30],[.62,-.29],[.58,-.224],[.26,.236]],'#696451');
-    prism(s*.087,.05,[[-.132,.225],[-.052,.165],[.088,.152],[.088,.303],[-.083,.31]],amber);
-    prism(s*.18,.083,[[-.076,-.073],[.03,-.083],[.18,.022],[.18,.16],[.03,.096],[-.061,.067]],metal);
+    prism(s*.165,.071,[[-.391,.401],[-.285,.339],[.094,.145],[.093,.302],[-.024,.476],[-.344,.481]],amber);
+    prism(s*.17,.056,[[-.123,.399],[.054,.015],[.144,-.052],[.14,.26],[-.026,.457]],metal);
     prism(s*.23,.052,[[.039,-.085],[.126,-.313],[.46,-.307],[.46,-.281],[.154,-.269],[.095,-.079]],dark);
   }
   for(let i=-2;i<=2;i++){
     box(i*.151,-.258,.524,.097,.079,.115,dark);
     prism(i*.151,.078,[[.505,-.298],[.62,-.29],[.62,-.253],[.535,-.226],[.505,-.256]],bright);
   }
-});
+}));
 const whipPart=bake(()=>{cyl([0,0,0],[0,.65,0],.034,.023,dark,5)}),whipTip=bake(()=>{cyl([0,0,0],[0,.53,0],.026,.017,metal,5);box(0,.52,0,.085,.085,.085,'#eeb351')});
 const pistonRod=bake(()=>cyl([0,0,0],[0,0,1],1,1,bright,9));
 const pistonBarrel=bake(()=>cyl([0,0,0],[0,0,1],1,1,frame,10));
@@ -2262,7 +2310,7 @@ function dozerLinkage(place,m,rig){
 }
 const boomFoot=[.783,.618,.647],boomEye=[.363,.068,.985];
 const stickFoot=[.262,.25,.57],stickEye=[.262,.055,-.24];
-const curlFoot=[0,.228,.30],curlEye=[0,.25,-.065];
+const curlFoot=[0,.228,.30],curlEye=[0,0,-.27];
 function excavatorLinkage(place,rig){
   const {base,arm,stick,tool}=rig;
   place(boomSaddle,base);
@@ -2277,7 +2325,7 @@ function excavatorLinkage(place,rig){
   linkagePin(place,arm,stickFoot,.129,.063);
   linkagePin(place,stick,stickEye,.168,.063);
   linkagePin(place,stick,curlFoot,.091,.053);
-  linkagePin(place,tool,curlEye,.137,.058);
+  linkagePin(place,tool,curlEye,.213,.058);
 }
 const sceneItems=[];
 function modelParts(){sceneItems.length=0;function place(g,m){sceneItems.push([g,m])}function join(m,...p){return matmul(m,pose(...p))}
@@ -2320,7 +2368,11 @@ function modelParts(){sceneItems.length=0;function place(g,m){sceneItems.push([g
    linkagePin(place,b,[0,0,0],.624,.065);
    ant=join(m,-.78,2.16,.83)
  }
- if(v.type===3){let base=rig.base;place(house,base);place(boom,rig.arm);place(stick,rig.stick);let d=rig.tool;place(digBucket,d);excavatorLinkage(place,rig);if(v.payload>.22)local(matmul(join(d,0,-.22,.10),scaled(.36,.39*v.payload/v.capacity,.22)),()=>prism(0,1.72,fillProfile,cargoInk(v),7));ant=join(base,-.87,1.56,-.45)}
+ if(v.type===3){let base=rig.base;place(house,base);place(boom,rig.arm);place(stick,rig.stick);let d=rig.tool;place(digBucket,d);excavatorLinkage(place,rig);if(v.payload>0){
+   const size=Math.cbrt(v.payload/v.capacity);
+   local(matmul(join(d,0,-.636,.18),scaled(.405*size,.64*size,.224*size)),()=>prism(0,1.72,fillProfile,cargoInk(v),7))
+  }
+  ant=join(base,-.87,1.56,-.45)}
  let w1=join(ant,0,0,0,0,v.antenna*.32,Math.sin(time*3.5+v.type)*.025+v.turn*.05);place(whipPart,w1);place(whipTip,join(w1,0,.65,0,0,v.antenna*.39,.035));
  }
 }
@@ -2603,7 +2655,7 @@ function refreshSoilReadout(force=false) {
   if (output.textContent !== value) output.textContent = value;
 }
 
-function modal(kind){let guide=kind==='guide';$('dialogTitle').textContent=guide?'Field guide':'Field programs';let b=$('dialogBody');if(guide){b.innerHTML='<p id="soilReadout" class="soilReadout"></p><p>Wet a bank and it will hold a steeper cut. A thin wall will seep and wash out. Drive over new fill to pack it down.</p><ul><li><strong>Bulldozer</strong> · Lower the blade with K and drive forward. J/L tilt the cutting edge.</li><li><strong>Loader</strong> · Drive into sand with the bucket low. Curl with L, lift with I, then hold J to dump.</li><li><strong>Dump truck</strong> · Park beside a raised bucket to receive fill. Hold I to tip the bed, K to lower it.</li><li><strong>Excavator</strong> · I/K raise and lower, J/L swing, Q/E retract and extend, Z/X open and curl. Raise fully or open to dump.</li></ul><p>Space cycles cameras. Drag the yard in rim view to orbit with Alt or a second finger. F feathers hydraulics, M toggles markers, R recovers the active unit with its load.</p><p>On a controller use D-pad for reach and curl, triggers for throttle and reverse, X for fine control. On touch, Fine changes the excavator’s right stick to reach and curl.</p>'}
+function modal(kind){let guide=kind==='guide';$('dialogTitle').textContent=guide?'Field guide':'Field programs';let b=$('dialogBody');if(guide){b.innerHTML='<p id="soilReadout" class="soilReadout"></p><p>Wet a bank and it will hold a steeper cut. A thin wall will seep and wash out. Drive over new fill to pack it down.</p><ul><li><strong>Bulldozer</strong> · Lower the blade with K and drive forward. J/L tilt the cutting edge.</li><li><strong>Loader</strong> · Drive into sand with the bucket low. Curl with L, lift with I, then hold J to dump.</li><li><strong>Dump truck</strong> · Park beside a raised bucket to receive fill. Hold I to tip the bed, K to lower it.</li><li><strong>Excavator</strong> · I/K raise and lower, J/L swing, Q/E retract and extend, Z/X open and curl. Lower the teeth with K, pull with Q and curl with X. Lift partway to carry. Raise fully or open to dump.</li></ul><p>Space cycles cameras. Drag the yard in rim view to orbit with Alt or a second finger. F feathers hydraulics, M toggles markers, R recovers the active unit with its load.</p><p>On a controller use D-pad for reach and curl, triggers for throttle and reverse, X for fine control. On touch, Fine changes the excavator’s right stick to reach and curl.</p>'}
  else{b.innerHTML='';titles.forEach((t,i)=>{const a=document.createElement('button');a.className='choice'+(scenario===i?' selected':'');a.innerHTML=(i===2?'∞':'0'+(i+1))+' &nbsp; '+t+'<small>'+briefs[i]+'</small>';a.onclick=()=>{if(scenario!==i){showProgram(i);announce('Field program loaded')}else closeModal()};b.appendChild(a)});
  let msg=document.createElement('p');msg.textContent=scenario===0?'Targets · A '+Math.round(basinFill[0]*100)+'% / B '+Math.round(basinFill[1]*100)+'% · Camp '+(campDepth>.13?'flooded':'dry'):scenario===1?'Spillway cut '+Math.round(clamp(trench/.32,0,1)*100)+'% · Fill hauled '+Math.round(clamp(haul/.38,0,1)*100)+'% · Levee '+(leakLevel>.19?'leaking':'holding'):'Weather and inlet controls';b.appendChild(msg);
  if(scenario===2){let s=document.createElement('div');s.className='settings';s.innerHTML='<label>Spigot <output id="flowVal"></output> <input id="flowRange" type="range" aria-label="Spigot flow" min="0" max="1.5" step=".03"></label><button id="rainBtn"></button>';b.appendChild(s);$('flowRange').value=flow;const update=()=>{$('flowVal').textContent=flow.toFixed(2)+' L/s';$('rainBtn').textContent='Rain '+(rain?'on':'off')};update();$('flowRange').oninput=e=>{flow=Number(e.target.value);update()};$('rainBtn').onclick=()=>{rain=!rain;update()}}

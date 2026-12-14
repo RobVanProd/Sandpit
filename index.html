@@ -1620,7 +1620,7 @@ function soilSlopeStep(dt) {
       };
       const excavatorScoop = {
         width: 0.72,
-        section: [[-0.09, 0.50], [-0.24, 0.37], [-0.24, 0.05], [-0.10, -0.13], [0.23, -0.14], [0.46, -0.09]],
+        section: [[-0.15, 0.425], [-0.24, 0.35], [-0.24, 0.05], [-0.10, -0.13], [0.23, -0.14], [0.46, -0.09]],
         lip: [0, -0.11, 0.59],
       };
       function joint(parent, x, y, z, ax = 0, ay = 0, az = 0) {
@@ -1686,33 +1686,61 @@ function soilSlopeStep(dt) {
         const up = Math.sqrt(Math.max(0, first * first / d2 - along * along));
         return [a[0], a[1] + dy * along + dz * up, a[2] + dz * along - dy * up];
       }
+      // Backhoe teeth pull toward the tracks. Use one wrist transform for
+      // drawing, vehicle contact, the sweep through soil and grain capture.
+      function excavatorPose(r, frame) {
+        const gear = diggerGear, [, wy, wz] = gear.wrist;
+        const grade = Math.atan2(-frame[9], frame[5]);
+        const tilt = clamp(1.12 - 1.39 * r.curl ** 2 + grade, -.60, 1.50);
+        const c = Math.cos(tilt), s = Math.sin(tilt);
+        const z = 2.63 + .72 * r.reach - .22 * r.lift ** 2;
+        const span = Math.sqrt(gear.maxSpan ** 2 - (z - gear.foot[2]) ** 2);
+        // Keep the stick descending to the pin even at maximum lift.
+        const high = Math.min(gear.foot[1] + span, 2.19 - .21 * r.reach);
+        const y = clamp(-1.48 + 3.72 * r.lift + .38 * Math.sin(PI * r.lift), gear.foot[1] - span, high);
+        const pivot = [gear.foot[0], y - (wy * c - wz * s), z + (wy * s + wz * c)];
+        const tool = joint(frame, ...pivot, tilt, PI);
+        const lip = tf(tool, excavatorScoop.lip), heel = tf(tool, [0, -.13, -.10]);
+        // Seat both ends of the heel on a slope. The teeth can penetrate
+        // farther than the heel while the mouth is pointing down.
+        let shift = 0;
+        for (let i = 0; i < 4; i++) {
+          let gap = -Infinity;
+          for (const p of [lip, heel]) for (const side of [-.27, .27]) {
+            const x = p[0] + frame[4] * shift + side * tool[0];
+            const z = p[2] + frame[6] * shift + side * tool[2];
+            gap = Math.max(gap, sample(h, x, z) - p[1] - side * tool[1] - (p === lip ? .33 : .055));
+          }
+          const next = clamp(gap / frame[5], 0, high - y);
+          if (Math.abs(next - shift) < .001) break;
+          shift = next;
+        }
+        pivot[1] += shift;
+        for (let i = 0; i < 3; i++) tool[12 + i] += frame[4 + i] * shift;
+        return { pivot, tilt, tool, lip: tf(tool, excavatorScoop.lip) };
+      }
       function scoopPose(n, r, base = rigFrame(r)) {
-        const loader = n === 1,
-          scoop = loader ? loaderScoop : excavatorScoop,
-          frame = loader ? loaderFront(r, base) : excavatorHouse(r, base),
-          pivot = loader
-            ? [0, 0.25 + 2.22 * r.lift, 1.88 + 0.14 * Math.sin(r.lift * PI) - 0.08 * r.lift]
-            : [0.29, -1.91 + r.lift * 3.95, 2.02 + r.reach],
-          tilt = loader ? (0.43 - r.curl) * 1.68 : (0.44 - r.curl) * 1.52;
+        if (n === 3) return excavatorPose(r, excavatorHouse(r, base));
+        const frame = loaderFront(r, base),
+          pivot = [0, 0.25 + 2.22 * r.lift, 1.88 + 0.14 * Math.sin(r.lift * PI) - 0.08 * r.lift],
+          tilt = (0.43 - r.curl) * 1.68;
         let tool = joint(frame, ...pivot, tilt);
-        const lip = tf(tool, scoop.lip),
+        const lip = tf(tool, loaderScoop.lip),
           vertical = frame[5],
-          contactFloor = sample(h, lip[0], lip[2]) - (loader ? 0.11 : 0.22);
+          contactFloor = sample(h, lip[0], lip[2]) - 0.11;
         if (lip[1] < contactFloor) {
-          // The travel stop keeps some bend at the elbow so the stick clears
-          // the bucket back even when a bank forces the scoop upwards.
-          const gear = loader ? loaderGear : diggerGear;
+          const gear = loaderGear;
           const offset = tf(rot(0, tilt), gear.wrist);
           const dz = pivot[2] + offset[2] - gear.foot[2];
           const high = gear.foot[1] - offset[1] + Math.sqrt(gear.maxSpan ** 2 - dz * dz);
           pivot[1] = Math.min(high, pivot[1] + (contactFloor - lip[1]) / vertical);
           tool = joint(frame, ...pivot, tilt);
         }
-        return { pivot, tilt, tool, lip: tf(tool, scoop.lip) };
+        return { pivot, tilt, tool, lip: tf(tool, loaderScoop.lip) };
       }
       function armJoints(gear, pivot, tilt, x) {
         const a = [x, gear.foot[1], gear.foot[2]];
-        const b = tf(joint(eye4(), ...pivot, tilt), gear.wrist);
+        const b = tf(joint(eye4(), ...pivot, tilt, gear === diggerGear ? PI : 0), gear.wrist);
         b[0] = x;
         return [a, upperPin(a, b, gear.boom, gear.stick), b];
       }
@@ -2248,6 +2276,33 @@ function soilSlopeStep(dt) {
         const g = runningGear.get(r);
         return g ? g.travel - x * g.turn : 0;
       }
+      // Each tooth sweeps a fifth of the cutting edge. Budget the volume
+      // from its actual inward displacement and immersion, including partial
+      // contact across a bank. A stalled pin or a vertical plunge cuts nothing.
+      function excavatorCut(r, before, after) {
+        if (before.tool[9] >= 0 || before.tool[5] < 0 || r.curl >= .94) return 0;
+        const heading = r.yaw + r.house, sn = Math.sin(heading), cs = Math.cos(heading);
+        const width = excavatorScoop.width / 5;
+        let cut = 0;
+        for (let i = -2; i <= 2; i++) {
+          const remaining = r.capacity - r.payload - r.pendingGrain;
+          if (remaining <= 0 || grainClumps.length >= grainLimit) break;
+          const tooth = [i * excavatorScoop.width * .187, excavatorScoop.lip[1], excavatorScoop.lip[2]];
+          const a = tf(before.tool, tooth), b = tf(after.tool, tooth);
+          const pull = (a[0] - b[0]) * sn + (a[2] - b[2]) * cs;
+          if (pull <= 0) continue;
+          const x = (a[0] + b[0]) * .5, z = (a[2] + b[2]) * .5;
+          const floor = (a[1] + b[1]) * .5;
+          const depth = clamp(sample(h, x, z) - floor, 0, .33);
+          if (!depth) continue;
+          const material = {};
+          const q = digStrip(x, z, cs, -sn, sn, cs, width / 2, dx * .56,
+            Math.min(remaining, pull * width * depth), floor, material);
+          gatherClump(3, x, z, q, material);
+          cut += q;
+        }
+        return cut;
+      }
       function machineStep(dt, c) {
         const n = active,
           r = rigs[n],
@@ -2306,10 +2361,19 @@ function soilSlopeStep(dt) {
         }
         if (n === 2 && r.payload > 0.01) r.haulDistance += moved;
         const tool = { ...r, lift: clamp(r.lift + c.lift * dt * 0.69 * feather, 0, 1) };
+        const oldCurl = r.curl, oldReach = r.reach;
+        let entry;
         if (n === 3) {
           tool.house += c.side * dt * 1.58 * feather;
-          tool.curl = clamp(r.curl + (c.dig - c.dump) * dt * 1.6, 0, 1);
-          tool.reach = clamp(r.reach + (c.dump - c.dig) * dt * 0.6, 0, 1);
+          // With the single dig control, lower the open teeth first. Once
+          // engaged, draw back the stick and roll the load into the bucket.
+          if (c.dig) entry = scoopPose(3, { ...r, house: tool.house });
+          const p = entry?.lip;
+          const approach = p && c.lift <= 0 && r.curl <= .45 && r.lift > .025 &&
+            p[1] > sample(h, p[0], p[2]) + .015;
+          const pull = approach ? 0 : c.dig;
+          tool.curl = clamp(r.curl + (pull * (r.curl < .42 ? 1.42 : .91) - c.dump * 1.6) * dt, 0, 1);
+          tool.reach = clamp(r.reach + (c.dump * .6 - pull * .84) * dt, 0, 1);
         } else if (n === 1) {
           tool.curl = clamp(r.curl + (c.side * 0.88 + (c.dig - c.dump) * 0.80) * dt * feather, 0, 1);
         } else tool.curl = clamp(r.curl + c.side * dt * 0.88 * feather, 0, 1);
@@ -2323,33 +2387,29 @@ function soilSlopeStep(dt) {
           work += plough.work;
           bitePressure = plough.pressure;
         }
-        if (n === 1 || n === 3) {
-          const digging =
-            (c.dig ||
-              (n === 1 ? c.side > 0 : c.lift < 0) ||
-              (n === 1 && moved > dt * 0.10 && r.speed > 0 && r.curl < 0.66)) &&
-            r.lift < 0.56;
+        if (n === 3) {
+          if (entry && (r.curl > oldCurl || r.reach < oldReach) && r.lift < .56 && !c.dump) {
+            const q = excavatorCut(r, entry, scoopPose(3, r));
+            if (q) bitePressure = Math.max(0, groundHardness(cell(x, z)) - 1) * .45;
+            work += q;
+          }
+          if (c.dump && r.curl < .48) work += discharge(n, r, x, z, dt * (.9 + r.lift) * feather);
+        }
+        if (n === 1) {
+          const digging = (c.dig || c.side > 0 || (moved > dt * .10 && r.speed > 0 && r.curl < .66)) && r.lift < .56;
           const tip = toolTip(n, r)[1];
-          if (digging && tip < sample(h, x, z) + 0.16 && grainClumps.length < grainLimit) {
-            bitePressure = Math.max(0, groundHardness(cell(x, z)) - 1) * 0.45;
+          if (digging && tip < sample(h, x, z) + .16 && grainClumps.length < grainLimit) {
+            bitePressure = Math.max(0, groundHardness(cell(x, z)) - 1) * .45;
             const material = {};
-            // The cut has the bucket's plan outline, set back from the lip.
-            const heading = r.yaw + (n === 1 ? loaderFrontYaw(r) : r.house),
-              hs = Math.sin(heading), hc = Math.cos(heading), setback = n === 1 ? 0.2 : 0.14;
-            const q = digStrip(
-              x - hs * setback, z - hc * setback, hc, -hs, hs, hc,
-              n === 1 ? 0.86 : 0.35, n === 1 ? 0.3 : 0.26,
-              Math.min(
-                r.capacity - r.payload - r.pendingGrain,
-                dt * (n === 1 ? 0.42 : 0.65) * (1 - 0.45 * r.lift) * feather,
-              ),
-              tip - (n === 1 ? 0.13 : 0.19), material,
-            );
+            const heading = r.yaw + loaderFrontYaw(r), hs = Math.sin(heading), hc = Math.cos(heading);
+            const q = digStrip(x - hs * .2, z - hc * .2, hc, -hs, hs, hc, .86, .3,
+              Math.min(r.capacity - r.payload - r.pendingGrain, dt * .42 * (1 - .45 * r.lift) * feather),
+              tip - .13, material);
             gatherClump(n, x, z, q, material);
             work += q;
           }
-          if ((n === 3 && c.dump && r.curl < 0.48) || (n === 1 && (c.dump || c.side < -0.16) && r.curl < 0.34))
-            work += discharge(n, r, x, z, dt * (0.9 + r.lift) * feather);
+          if ((c.dump || c.side < -.16) && r.curl < .34)
+            work += discharge(n, r, x, z, dt * (.9 + r.lift) * feather);
         }
         if (n === 2 && r.lift > 0.3) work += discharge(n, r, x, z, dt * 1.65 * (r.lift - 0.3));
         if (moved > 0.00002) {
@@ -4394,8 +4454,16 @@ if(M==8){
           const fill = r.payload / r.capacity, height = 0.035 + 0.23 * fill;
           const cargo = r.cargo;
           const ink = earthGrainColor(cargo?.moisture ?? .12, 1, cargo?.material);
-          blob(0, -0.115 + height * 0.58, (0.22 + .17 * (cargo?.shift ?? 0)) * lip[2],
-            half * 0.77, height, 0.46 * lip[2], ink, .15, 8, 10);
+          if (spec === excavatorScoop) {
+            // A partial load grows in all three dimensions. Keep the crest
+            // below the stick when a full bucket is rolled back.
+            const size = Math.cbrt(fill), rise = Math.min(.315 * size, .245);
+            blob(0, -.092 + .60 * rise, .105 + .08 * (cargo?.shift ?? 0),
+              .266 * size, rise, .292 * size, ink, .15, 8, 10);
+          } else {
+            blob(0, -0.115 + height * 0.58, (0.22 + .17 * (cargo?.shift ?? 0)) * lip[2],
+              half * 0.77, height, 0.46 * lip[2], ink, .15, 8, 10);
+          }
         }
       }
       function grille(x, y, z, w, ht, bars, facing = 1) {
@@ -4684,7 +4752,7 @@ if(M==8){
               hinge(a, .18, .097);
               hinge(k, .156, .092);
               hinge(knuckle, .109, .054, ac);
-              local(...pivot, tilt, 0, 0, () => {
+              local(...pivot, tilt, PI, 0, () => {
                 bucket(excavatorScoop, r, "#a79052");
                 wristMount(diggerGear, 0, ac);
               });
@@ -6055,7 +6123,7 @@ function refreshSoilReadout(force=false) {
           "Bulldozer · Lower the blade and drive into a mound. Tilt the blade to cast sand sideways. Raising it releases the wedge.",
           "Front Loader · Lower the arms, drive into sand and curl right. Raise the bucket over the truck and curl left to empty it.",
           "Dump Truck · Park the bed beneath a raised bucket. Haul the fill to the levee and raise the bed to let it slide out.",
-          "Excavator · Lower the boom and hold E to close the bucket. Lift, swing with J / L, then hold Q to open it.",
+          "Excavator · Lower with K. Hold E to pull the teeth through sand and curl. Lift with I, swing with J / L, then hold Q to dump.",
         ][active];
         $("weather").hidden = mode !== 0;
         $("flowout").textContent = flow.toFixed(2) + " L/s";

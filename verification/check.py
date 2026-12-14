@@ -161,15 +161,17 @@ def scenario_checks(p):
       const r=t.rigs[3],truck=t.rigs[2];
       t.aim(0,-9,7,0);t.aim(1,9,-7,0);t.aim(2,9,1,0);
       function excavate(offset, along=0) {
-        r.house=0;r.lift=.08;r.reach=0;r.curl=.76;r.pitch=r.roll=0;
+        // Start extended. Aim through the target halfway into the working
+        // stroke, then leave time for the teeth to close and the clumps to land.
+        r.house=0;r.lift=.08;r.reach=.90;r.curl=.36;r.pitch=r.roll=0;
         const x=sx+offset,z=sz+.35*offset+along;
         t.aim(3,x-.29,z-2.50,0);
         c(14);
         for(let j=0;j<3;j++){
-          const [tx,tz]=t.point(3,{...r,curl:1});
+          const [tx,tz]=t.point(3,{...r,curl:.55,reach:.75});
           t.aim(3,r.x+x-tx,r.z+z-tz,0);
         }
-        c(46,{dig:1});
+        c(29,{dig:1});
       }
       for (const [offset,along] of [[2.9,1.5],[3.5,1.45],[4.1,1.4],[4.7,1.35],[2.9,2.1],[3.5,2.05],[4.1,2],[4.7,1.95]]) {
         excavate(offset,along);
@@ -179,7 +181,7 @@ def scenario_checks(p):
         const [tx,tz]=t.point(3,{...r,curl:.28,reach:.31});
         t.aim(2,tx+.54*Math.sin(yaw),tz+.54*Math.cos(yaw),yaw);
         truck.lift=truck.pitch=truck.roll=0;
-        c(42,{dump:1});
+        c(22,{dump:1});
         reports.push({cut:t.state.cutDepth,load:truck.payload,scooped,retained:r.payload,lip:t.tip(3,r)});
         if(truck.payload>2.4)break;
         t.aim(2,9,1,0);
@@ -199,7 +201,7 @@ def scenario_checks(p):
         if(t.state.won)break;
         excavate(offset);
         c(39,{side:-1,lift:1});
-        c(32,{dump:1});
+        c(22,{dump:1});
         reports.push({finalCut:t.state.cutDepth,crest:t.state.crest});
       }
       return {reports,truck:{x:truck.x,z:truck.z,yaw:truck.yaw,travel:truck.travel,loaded:truck.haulDistance},
@@ -216,16 +218,16 @@ def scenario_checks(p):
       const setFlow=(v)=>{const el=document.getElementById("flow");el.value=v;el.dispatchEvent(new Event("input"))};
       setFlow(0);t.select(3);t.aim(0,-11,7,0);t.aim(1,11,-7,0);t.aim(2,11,8,0);
       let loads=0,damLoads=0;
-      function aimTip(x,z,yaw,curl){
+      function aimTip(x,z,yaw,curl,reach=r.reach){
         for(let j=0;j<4;j++){
-          const [px,pz]=t.point(3,{...r,curl});
+          const [px,pz]=t.point(3,{...r,curl,reach});
           t.aim(3,r.x+x-px,r.z+z-pz,yaw);
         }
       }
       function lowerAt(x,z){
-        r.reach=0;r.house=0;r.curl=.76;r.lift=.04;r.pitch=r.roll=0;
+        r.reach=.87;r.house=0;r.curl=.29;r.lift=.04;r.pitch=r.roll=0;
         t.aim(3,x+2.4,z-.29,-Math.PI/2);step(9);
-        aimTip(x,z,-Math.PI/2,1);
+        aimTip(x,z,-Math.PI/2,.60,.49);
         step(34,{dig:1});
       }
       function unload(){
