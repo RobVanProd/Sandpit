@@ -1,0 +1,910 @@
+{
+  "baseline_commit": "1fcfe2c5d3561d94c66a13826c23534aa609c603",
+  "chromium": "158.0.8127.0",
+  "checks_passed": [
+    "steering",
+    "shadows",
+    "soft-shadows",
+    "contact",
+    "soil",
+    "hybrid-budget",
+    "grain-mesh",
+    "material",
+    "field-grains",
+    "earthwork-grains",
+    "earthmoving",
+    "surfaces",
+    "earthworks",
+    "field"
+  ],
+  "simulation_hz": 30,
+  "units": {
+    "distance": "dm",
+    "volume": "litres",
+    "slope": "radians"
+  },
+  "geometry_method": "Sampled poses. Standard link closure and pin alignment tests use the shipped functions. The additional diagnostic checks non-coplanar intersections between selected moving mesh groups, allowing joined mounts, pins and bracket seats.",
+  "motion": {
+    "earthworks": {
+      "before_sha256": "0f482402883b3b5e828bc5ceb9d09429c34d7cdd8c67254e6c3522861dd458e5",
+      "after_sha256": "3793ba3575f8ac93344944d63327cb07ad5a3f0db991533f9e6b00c18752ce8d",
+      "travel": {
+        "poses": 1086,
+        "max_error_dm": 2.175583928816829e-15,
+        "actuators_dm": {
+          "0-0": {
+            "body": 0.748,
+            "min": 0.8735471460455498,
+            "max": 1.3341049488956103
+          },
+          "0-1": {
+            "body": 0.748,
+            "min": 0.8731451477593508,
+            "max": 1.3341049488956103
+          },
+          "1-0": {
+            "body": 0.833,
+            "min": 0.9125192629015625,
+            "max": 1.583933458462634
+          },
+          "1-1": {
+            "body": 0.599,
+            "min": 0.6839673022557534,
+            "max": 1.0629850662242486
+          },
+          "1-2": {
+            "body": 0.833,
+            "min": 0.9125192629015625,
+            "max": 1.583933458462634
+          },
+          "1-3": {
+            "body": 0.599,
+            "min": 0.6839673022557534,
+            "max": 1.0629850662242486
+          },
+          "2-0": {
+            "body": 0.709,
+            "min": 0.7705381236512571,
+            "max": 1.3753617168247982
+          },
+          "3-0": {
+            "body": 0.867,
+            "min": 0.9600328628833739,
+            "max": 1.5409815439643393
+          },
+          "3-1": {
+            "body": 0.867,
+            "min": 0.9600328628833739,
+            "max": 1.5409815439643393
+          },
+          "3-2": {
+            "body": 0.905,
+            "min": 1.0333117914438494,
+            "max": 1.5397902662650265
+          }
+        },
+        "running_gear_dm": {
+          "reverse": [
+            -0.14666666666666667,
+            -0.14666666666666667
+          ],
+          "stopped": [
+            -0.2083333333333333,
+            -0.2083333333333333
+          ],
+          "pivot": [
+            -0.7922176094230012,
+            0.3755509427563347
+          ]
+        }
+      },
+      "mesh_pose_counts": {
+        "dozer": 117,
+        "loader": 351,
+        "truck": 39,
+        "excavator": 1755
+      },
+      "keyboard": {
+        "dozer": {
+          "state_and_tip_matches": 6,
+          "max_abs_balance_error_l": {
+            "sand": 1.2505552149377763e-12,
+            "water": 4.263256414560601e-14
+          },
+          "payload_l": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "keys_ticks": [
+            [
+              "wk",
+              18
+            ],
+            [
+              "il",
+              23
+            ],
+            [
+              "i",
+              34
+            ],
+            [
+              "kj",
+              53
+            ],
+            [
+              "si",
+              29
+            ]
+          ],
+          "matched_state_sha256": [
+            "bc6237e07bc5207e545f9fb8e427def456873174055b4c8dec659543cd3ebbab",
+            "6349039ba0c6a91892c39326492bea4bb04764f3451367bf796f119bb6021232",
+            "e0251012886f70d6f730dd84421dc95a08ddf5f1b7a9a171d1103594900ae1a9",
+            "aa60b9955290bb4cf3d636609f52f96286a43813b0aab7b12dfe17e37e67b273",
+            "f3b5104d153342d654d1b0fab616bcbf684be55b9e5a6ae2ae514b7bff7a2f51",
+            "f1664ec24000646f8177f761e98212be7b07dc210de5d2f495150112879b587f"
+          ]
+        },
+        "loader": {
+          "state_and_tip_matches": 6,
+          "max_abs_balance_error_l": {
+            "sand": 2.7284841053187847e-12,
+            "water": 6.394884621840902e-14
+          },
+          "payload_l": [
+            0,
+            0.0953732,
+            0.0953732,
+            0.0953732,
+            0,
+            0
+          ],
+          "keys_ticks": [
+            [
+              "wke",
+              24
+            ],
+            [
+              "i",
+              19
+            ],
+            [
+              "i",
+              28
+            ],
+            [
+              "q",
+              38
+            ],
+            [
+              "k",
+              45
+            ]
+          ],
+          "matched_state_sha256": [
+            "0797170ad864735c4112b020cd903b2c414c774d3e254c910c1a0da08a8f18e9",
+            "9fce02c40506f1995cb7d1d2c24d0cc6fd8adcb5491d719f5afc73906501c379",
+            "19c525188c209fdb1a2b4771f56fae9bb9befea0f85700a6bf26728377178785",
+            "a690d261923e59b3e1eff956a6d3be4452dfde7160ad61070419bdfa496927f7",
+            "8aaa421991c5501eb45662253d1e783ba22b857eaec73cc5587376b8c1a2d460",
+            "f5982ff759434b1e1097042273e0e9460a1a80d3e851da608f5aac1472233179"
+          ]
+        },
+        "truck": {
+          "state_and_tip_matches": 6,
+          "max_abs_balance_error_l": {
+            "sand": 1.4779288903810084e-12,
+            "water": 6.750155989720952e-14
+          },
+          "payload_l": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "keys_ticks": [
+            [
+              "w",
+              18
+            ],
+            [
+              "i",
+              29
+            ],
+            [
+              "i",
+              40
+            ],
+            [
+              "k",
+              34
+            ],
+            [
+              "k",
+              40
+            ]
+          ],
+          "matched_state_sha256": [
+            "66637e9145c677f1d5f26f917fefd2d66fa84aaab7f543f686f9e32561013a2d",
+            "1932612518bb96eaa90b8c1bfd7e8abe868c4a25951637bc42f2eb89aea20718",
+            "cffe0eb648b0334d227630a6712b744056963fd9275958e4a1ac1fdb23d97dab",
+            "dd111c929dba53cd62f14d15d73dbd285a3e99114fa027d1809baed5d4b1acb2",
+            "57a7498e11ff4416b0d5b03a86eaaa522498db78f3b9023c882da23b4ebcb2ce",
+            "e2ebd5f11b9368596f808a6e9394db743af90b798c4d2ad3166766ea3621a470"
+          ]
+        },
+        "excavator": {
+          "state_and_tip_matches": 6,
+          "max_abs_balance_error_l": {
+            "sand": 1.4779288903810084e-12,
+            "water": 4.618527782440651e-14
+          },
+          "payload_l": [
+            0,
+            0.3952726,
+            0.4128362,
+            0.4128362,
+            0,
+            0
+          ],
+          "keys_ticks": [
+            [
+              "ke",
+              34
+            ],
+            [
+              "i",
+              21
+            ],
+            [
+              "i",
+              28
+            ],
+            [
+              "q",
+              24
+            ],
+            [
+              "jq",
+              24
+            ]
+          ],
+          "matched_state_sha256": [
+            "e107312d8a369da0f7147437e41259de91d5d5b95bee93d1f8b9d78cd2eb49bf",
+            "c7e7893d0ab3053e9c1bb113270fbc92ab7a3131210950d52d18b9dacf8e7ebc",
+            "4b6019507badea3f7122dbed2836d41cafa4bd0b4969b1b1741c5ec66e2a8c0a",
+            "6c721ac07938d418313b379ff22e51cf7a2e807957a6eb47652b049496d80e2f",
+            "a07c810fd1617189fdc8a8f86d879e458f9d9c1d3a8b21a95f3d5e70709f0090",
+            "6631d8e4cfcb32d7025068bcc74b4d2f231290ffdb2b3eaaa8a3855261f4310f"
+          ]
+        }
+      },
+      "unpaused": {
+        "dozer": {
+          "viewport": {
+            "width": 1360,
+            "height": 800
+          },
+          "render": [
+            704,
+            272
+          ],
+          "end_tick": 428,
+          "min_lift": 0,
+          "max_lift": 1,
+          "max_abs_pitch": 0.34453339515390535,
+          "max_abs_roll": 0.25365136531657484,
+          "max_abs_balance_error_l": {
+            "sand": 3.183231456205249e-12,
+            "water": 7.815970093361102e-14
+          }
+        },
+        "loader": {
+          "viewport": {
+            "width": 1360,
+            "height": 800
+          },
+          "render": [
+            704,
+            272
+          ],
+          "end_tick": 415,
+          "min_lift": 0,
+          "max_lift": 1,
+          "max_abs_pitch": 0.4683371240988381,
+          "max_abs_roll": 0.18537867893935803,
+          "max_abs_balance_error_l": {
+            "sand": 3.069544618483633e-12,
+            "water": 7.460698725481052e-14
+          }
+        },
+        "truck": {
+          "viewport": {
+            "width": 1360,
+            "height": 800
+          },
+          "render": [
+            704,
+            272
+          ],
+          "end_tick": 413,
+          "min_lift": 0,
+          "max_lift": 1,
+          "max_abs_pitch": 0.1979952982338877,
+          "max_abs_roll": 0.17681777143673125,
+          "max_abs_balance_error_l": {
+            "sand": 2.6147972675971687e-12,
+            "water": 4.973799150320701e-14
+          }
+        },
+        "excavator": {
+          "viewport": {
+            "width": 1360,
+            "height": 800
+          },
+          "render": [
+            704,
+            272
+          ],
+          "end_tick": 402,
+          "min_lift": 0,
+          "max_lift": 1,
+          "max_abs_pitch": 0.2710737070532509,
+          "max_abs_roll": 0.4799330617274517,
+          "max_abs_balance_error_l": {
+            "sand": 3.183231456205249e-12,
+            "water": 5.3290705182007514e-14
+          }
+        },
+        "excavator-mobile": {
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "render": [
+            177,
+            272
+          ],
+          "end_tick": 327,
+          "min_lift": 0,
+          "max_lift": 1,
+          "max_abs_pitch": 0.2719123621287167,
+          "max_abs_roll": 0.47999649239607045,
+          "max_abs_balance_error_l": {
+            "sand": 2.2737367544323206e-12,
+            "water": 4.618527782440651e-14
+          }
+        }
+      },
+      "delivery": {
+        "sequence": [
+          "3",
+          "w57",
+          "2",
+          "wk24",
+          "e23",
+          "i30",
+          "wia26",
+          "wi17",
+          "-26",
+          "q38",
+          "-22",
+          "s36",
+          "3",
+          "s59",
+          "i24",
+          "i22",
+          "k46"
+        ],
+        "state_and_tip_matches": 18,
+        "scooped_l": 0.39478930184662536,
+        "received_l": 0.3947893018466255,
+        "final_payload_l": 0,
+        "distance_through_unload_dm": 5.078914741481782,
+        "max_abs_balance_error_l": {
+          "sand": 2.6147972675971687e-12,
+          "water": 1.0302869668521453e-13
+        },
+        "state_sha256": "30eaa081073b68aa8c3b41df7cbcbc6942a7d3816aeb596f7005056a1b15a977"
+      },
+      "push": {
+        "chase": {
+          "paired_states": 8,
+          "visible_pixels": {
+            "8": 4730,
+            "16": 5701,
+            "34": 6968,
+            "55": 6193,
+            "74": 3353
+          },
+          "front_l": {
+            "0": 0.0008367903295504423,
+            "8": 0.028649386206908184,
+            "16": 0.05265306732186823,
+            "34": 0.1048194468364236,
+            "55": 0.19188262541681592,
+            "74": 0.02010788502072999,
+            "100": 0,
+            "150": 0
+          },
+          "max_split_error_l": 6.020772935766416e-09,
+          "max_sand_error_l": 2.8421709430404007e-12,
+          "max_water_error_l": 1.0302869668521453e-13
+        },
+        "rim": {
+          "paired_states": 8,
+          "visible_pixels": {
+            "8": 53,
+            "16": 75,
+            "34": 159,
+            "55": 227,
+            "74": 91
+          },
+          "front_l": {
+            "0": 0.0008367903295504423,
+            "8": 0.028649386206908184,
+            "16": 0.05265306732186823,
+            "34": 0.1048194468364236,
+            "55": 0.19188262541681592,
+            "74": 0.02010788502072999,
+            "100": 0,
+            "150": 0
+          },
+          "max_split_error_l": 6.020772935766416e-09,
+          "max_sand_error_l": 2.8421709430404007e-12,
+          "max_water_error_l": 1.0302869668521453e-13
+        }
+      },
+      "raised_blade_max_surface_l": 0
+    },
+    "field": {
+      "before_sha256": "4a824ddb8461de464eef8f081371f32777e6b973891a46c1c334bfa8bdfd9915",
+      "after_sha256": "f6dad0d6caea35fa2ce3db236fb165086ae34b218c4e9e4bb7d42100ad688acc",
+      "travel": {
+        "poses": 1014,
+        "max_error_dm": 1.0188788147644217e-06,
+        "actuators_dm": {
+          "0-0": {
+            "body": 1.001,
+            "min": 1.1461463482229537,
+            "max": 1.9085257561200244
+          },
+          "0-1": {
+            "body": 1.001,
+            "min": 1.146146338952634,
+            "max": 1.9085257566114282
+          },
+          "1-0": {
+            "body": 1.01,
+            "min": 1.1934132897884562,
+            "max": 1.7708818792114642
+          },
+          "1-1": {
+            "body": 1.01,
+            "min": 1.1934132897884562,
+            "max": 1.7708818792114642
+          },
+          "1-2": {
+            "body": 0.86,
+            "min": 1.0413667350934206,
+            "max": 1.3438361624088604
+          },
+          "2-0": {
+            "body": 0.879,
+            "min": 1.0059467076830395,
+            "max": 1.6326433341070556
+          },
+          "3-0": {
+            "body": 0.54,
+            "min": 0.7897167621777249,
+            "max": 0.8927641252263296
+          },
+          "3-1": {
+            "body": 0.799,
+            "min": 0.9508532830706979,
+            "max": 1.3011408958822088
+          },
+          "3-2": {
+            "body": 0.81,
+            "min": 0.9453984216071494,
+            "max": 1.3083206976532298
+          }
+        },
+        "running_gear_dm": {
+          "reverse": [
+            -0.20777777777777776,
+            -0.20777777777777776
+          ],
+          "stopped": [
+            -0.3777777777777777,
+            -0.3777777777777777
+          ],
+          "pivot": [
+            -0.8924686996128317,
+            0.13691314405727623
+          ]
+        }
+      },
+      "mesh_pose_counts": {
+        "dozer": 117,
+        "loader": 351,
+        "truck": 39,
+        "excavator": 1755
+      },
+      "keyboard": {
+        "dozer": {
+          "state_and_tip_matches": 6,
+          "max_abs_balance_error_l": {
+            "sand": 3.979039320256561e-12,
+            "water": 4.837449885108924e-14
+          },
+          "payload_l": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "keys_ticks": [
+            [
+              "wk",
+              18
+            ],
+            [
+              "il",
+              23
+            ],
+            [
+              "i",
+              34
+            ],
+            [
+              "kj",
+              53
+            ],
+            [
+              "si",
+              29
+            ]
+          ],
+          "matched_state_sha256": [
+            "9968be685b33583a8525e01827a127086121298f3c4049ce72c8981e7fa8abdf",
+            "751a025f583afc20d10c40669c181960f67cbd98c1a8389921452b7d3ad4747e",
+            "7a2db8f2e1f0d0e8b899062a6aafea4fdf5435deccff0fdb211b9455dfbf9046",
+            "f60be69670acaad1404a4fb3edfd37e7fc2bf0ec303d7a3ba98a2c35ae7a3c20",
+            "81a9e25e98c39e25f14e924d12972f69bf57e7928c595acc65676bb0f0281b62",
+            "097c5246db3f0dba6e4edbea35b195f7d1756fb84e314b5144a27a964c0e95fc"
+          ]
+        },
+        "loader": {
+          "state_and_tip_matches": 6,
+          "max_abs_balance_error_l": {
+            "sand": 3.069544618483633e-12,
+            "water": 7.655681644180845e-14
+          },
+          "payload_l": [
+            0,
+            0.1052483,
+            0.1366861,
+            0.1366861,
+            0,
+            0.2282728
+          ],
+          "keys_ticks": [
+            [
+              "wkl",
+              25
+            ],
+            [
+              "i",
+              21
+            ],
+            [
+              "i",
+              36
+            ],
+            [
+              "j",
+              44
+            ],
+            [
+              "k",
+              54
+            ]
+          ],
+          "matched_state_sha256": [
+            "9968be685b33583a8525e01827a127086121298f3c4049ce72c8981e7fa8abdf",
+            "7ce98ff25920b0a4ff884ca4291bece10ed2cf3602af401213aa0803550d4d26",
+            "45d1975ec275ef89c9a1ac8f36bdb89b328229b812e51d23192975ff93f31b4e",
+            "e65811178423591eb9de01a0ac5fa37b465811304ca99b57b44591e571718fb1",
+            "552a6de56e16082db6405cb28162da929218485ca97c0f4f12044ff42a6d98ce",
+            "b3bbec0a1d987a0853698b2d4029e763c38245f696a1070963807c3fecc1ed53"
+          ]
+        },
+        "truck": {
+          "state_and_tip_matches": 6,
+          "max_abs_balance_error_l": {
+            "sand": 1.8189894035458565e-12,
+            "water": 2.336672522140759e-14
+          },
+          "payload_l": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "keys_ticks": [
+            [
+              "w",
+              18
+            ],
+            [
+              "i",
+              29
+            ],
+            [
+              "i",
+              40
+            ],
+            [
+              "k",
+              34
+            ],
+            [
+              "k",
+              40
+            ]
+          ],
+          "matched_state_sha256": [
+            "9968be685b33583a8525e01827a127086121298f3c4049ce72c8981e7fa8abdf",
+            "f801d2f0e7b5aed50af43488b0c26246ef7f61276b75fb61a6ebb89cec9b6f4a",
+            "952cc20096157d6a62d6d2d7d29c48c0154b48b29388a26d11184e61a3b54a27",
+            "769313940796218e93bbcad33348ffc26bf5eda712d294018de8eb3e067e2f0b",
+            "7ae528e8bc16ab0d429f3364ad321247d3c6c5d3357643431403537e9b58acf8",
+            "1391e58ba17d7a13cf2990559d2f79a77a66f28553d913cc97e33c8c71666e68"
+          ]
+        },
+        "excavator": {
+          "state_and_tip_matches": 6,
+          "max_abs_balance_error_l": {
+            "sand": 2.0463630789890885e-12,
+            "water": 3.8463156271095755e-14
+          },
+          "payload_l": [
+            0,
+            0.0335507,
+            0.0335507,
+            0,
+            0,
+            0
+          ],
+          "keys_ticks": [
+            [
+              "kxq",
+              34
+            ],
+            [
+              "ie",
+              20
+            ],
+            [
+              "ie",
+              36
+            ],
+            [
+              "jz",
+              27
+            ],
+            [
+              "kz",
+              39
+            ]
+          ],
+          "matched_state_sha256": [
+            "9968be685b33583a8525e01827a127086121298f3c4049ce72c8981e7fa8abdf",
+            "00235a4dadc69faca4d581e1e10754825a0c808a857d46a29d8356ad16452b6e",
+            "897edaad2945d144937e1cb9de0b27ed47d485c88331a061b98393a0e7c87d42",
+            "8b33a900dbd4d74223349d4e0f1661ec694c8b92dabb0f0a299aaac6f100d011",
+            "4ecb2b23d95f65b832b999b11b766774c2d9c45dd1d6c64ae75bfc2962ca66fa",
+            "9552c920f6a2f8f5e3419a989c8272b7c746aab558837044d7bd63c277f223c0"
+          ]
+        }
+      },
+      "unpaused": {
+        "dozer": {
+          "viewport": {
+            "width": 1360,
+            "height": 800
+          },
+          "render": [
+            710,
+            306
+          ],
+          "end_tick": 324,
+          "min_lift": 0,
+          "max_lift": 1,
+          "max_abs_pitch": 0.10426042716112996,
+          "max_abs_roll": 0.11345823822446624,
+          "max_abs_balance_error_l": {
+            "sand": 2.8421709430404007e-12,
+            "water": 2.6673108166619386e-14
+          }
+        },
+        "loader": {
+          "viewport": {
+            "width": 1360,
+            "height": 800
+          },
+          "render": [
+            710,
+            306
+          ],
+          "end_tick": 341,
+          "min_lift": 0,
+          "max_lift": 1,
+          "max_abs_pitch": 0.27174998376244835,
+          "max_abs_roll": 0.22525727338514978,
+          "max_abs_balance_error_l": {
+            "sand": 2.2737367544323206e-12,
+            "water": 2.4957466648878324e-14
+          }
+        },
+        "truck": {
+          "viewport": {
+            "width": 1360,
+            "height": 800
+          },
+          "render": [
+            710,
+            306
+          ],
+          "end_tick": 319,
+          "min_lift": 0,
+          "max_lift": 1,
+          "max_abs_pitch": 0.040889250320071915,
+          "max_abs_roll": 0.05384140127413077,
+          "max_abs_balance_error_l": {
+            "sand": 3.751665644813329e-12,
+            "water": 4.2223169405275485e-14
+          }
+        },
+        "excavator": {
+          "viewport": {
+            "width": 1360,
+            "height": 800
+          },
+          "render": [
+            710,
+            306
+          ],
+          "end_tick": 339,
+          "min_lift": 0,
+          "max_lift": 1,
+          "max_abs_pitch": 0.23104979198459855,
+          "max_abs_roll": 0.12498104023005875,
+          "max_abs_balance_error_l": {
+            "sand": 2.3874235921539366e-12,
+            "water": 5.5545845700777363e-14
+          }
+        },
+        "excavator-mobile": {
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "render": [
+            196,
+            306
+          ],
+          "end_tick": 318,
+          "min_lift": 0,
+          "max_lift": 1,
+          "max_abs_pitch": 0.23121397122846385,
+          "max_abs_roll": 0.1289156025093678,
+          "max_abs_balance_error_l": {
+            "sand": 2.0463630789890885e-12,
+            "water": 7.654293865400064e-14
+          }
+        }
+      },
+      "delivery": {
+        "sequence": [
+          "wkl25",
+          "i54",
+          "s69",
+          "-24",
+          "3",
+          "wa27",
+          "w48",
+          "-20",
+          "2",
+          "wa23",
+          "-24",
+          "j48",
+          "-40",
+          "s35",
+          "3",
+          "w55",
+          "i115",
+          "k75"
+        ],
+        "state_and_tip_matches": 19,
+        "scooped_l": 0.13668611663508887,
+        "received_l": 0.09112407775672592,
+        "final_payload_l": 0,
+        "distance_through_unload_dm": 4.535860831785636,
+        "max_abs_balance_error_l": {
+          "sand": 1.9326762412674725e-12,
+          "water": 1.7209844660470708e-13
+        },
+        "state_sha256": "f899e5e1ccc1b902f141b0d6594fa70c68582e4272c8a520e43cd8e6f1b19f78"
+      },
+      "push": {
+        "chase": {
+          "paired_states": 8,
+          "visible_pixels": {
+            "8": 1156,
+            "16": 2553,
+            "34": 3248,
+            "55": 2949,
+            "74": 2288
+          },
+          "front_l": {
+            "0": 0,
+            "8": 0.012041783495190845,
+            "16": 0.07480163877047279,
+            "34": 0.2913467154886644,
+            "55": 0.3660939441899861,
+            "74": 0.3685418031254868,
+            "100": 0.00354700425063084,
+            "150": 0
+          },
+          "max_split_error_l": 1.917401992734824e-08,
+          "max_sand_error_l": 3.751665644813329e-12,
+          "max_water_error_l": 3.989517050051461e-14
+        },
+        "rim": {
+          "paired_states": 8,
+          "visible_pixels": {
+            "8": 57,
+            "16": 256,
+            "34": 431,
+            "55": 368,
+            "74": 300
+          },
+          "front_l": {
+            "0": 0,
+            "8": 0.012041783495190845,
+            "16": 0.07480163877047279,
+            "34": 0.2913467154886644,
+            "55": 0.3660939441899861,
+            "74": 0.3685418031254868,
+            "100": 0.00354700425063084,
+            "150": 0
+          },
+          "max_split_error_l": 1.917401992734824e-08,
+          "max_sand_error_l": 3.751665644813329e-12,
+          "max_water_error_l": 3.989517050051461e-14
+        }
+      },
+      "raised_blade_max_surface_l": 0
+    }
+  },
+  "earthworks_canvas_push": {
+    "render": [
+      660,
+      255
+    ],
+    "final_carried_l": 0
+  }
+}

@@ -1615,7 +1615,7 @@ function soilSlopeStep(dt) {
       const loaderScoop = {
         width: 1.76,
         // Section from the rear mount, around the floor, to the cutting edge.
-        section: [[-0.24, 0.56], [-0.43, 0.41], [-0.43, 0.04], [-0.24, -0.17], [0.40, -0.18], [0.91, -0.10]],
+        section: [[-0.30, 0.50], [-0.43, 0.41], [-0.43, 0.04], [-0.24, -0.17], [0.40, -0.18], [0.91, -0.10]],
         lip: [0, -0.105, 1.05],
       };
       const excavatorScoop = {
@@ -1672,6 +1672,20 @@ function soilSlopeStep(dt) {
       function dozerBlade(r, base) {
         return joint(base, 0, bladeHeight(r), 1.42, -0.09, 0, (r.curl - 0.5) * 0.32);
       }
+      // The controls position each cutting edge. Solve the hardware back to it
+      // using a fixed clevis on the bucket, including the terrain correction.
+      const loaderGear = { foot: [0, 1.60, .605], wrist: [0, .705, -.485], boom: 1.24, stick: .99, maxSpan: 2.16 };
+      const diggerGear = { foot: [.29, .72, .65], wrist: [0, .60, -.315], boom: 1.80, stick: 1.62, maxSpan: 3.20 };
+      // Close the triangle at the upper of the two possible elbows. A tilting
+      // blade moves its eye sideways, so reserve that part of the second link
+      // before solving in the plane of the first. Both pin distances stay fixed.
+      function upperPin(a, b, first, second) {
+        const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+        const d2 = dy * dy + dz * dz;
+        const along = (d2 + first * first - second * second + dx * dx) / (2 * d2);
+        const up = Math.sqrt(Math.max(0, first * first / d2 - along * along));
+        return [a[0], a[1] + dy * along + dz * up, a[2] + dz * along - dy * up];
+      }
       function scoopPose(n, r, base = rigFrame(r)) {
         const loader = n === 1,
           scoop = loader ? loaderScoop : excavatorScoop,
@@ -1685,26 +1699,30 @@ function soilSlopeStep(dt) {
           vertical = frame[5],
           contactFloor = sample(h, lip[0], lip[2]) - (loader ? 0.11 : 0.22);
         if (lip[1] < contactFloor) {
-          pivot[1] += (contactFloor - lip[1]) / vertical;
+          // The travel stop keeps some bend at the elbow so the stick clears
+          // the bucket back even when a bank forces the scoop upwards.
+          const gear = loader ? loaderGear : diggerGear;
+          const offset = tf(rot(0, tilt), gear.wrist);
+          const dz = pivot[2] + offset[2] - gear.foot[2];
+          const high = gear.foot[1] - offset[1] + Math.sqrt(gear.maxSpan ** 2 - dz * dz);
+          pivot[1] = Math.min(high, pivot[1] + (contactFloor - lip[1]) / vertical);
           tool = joint(frame, ...pivot, tilt);
         }
         return { pivot, tilt, tool, lip: tf(tool, scoop.lip) };
       }
-      function loaderLinkage(r, pivot, tilt, side) {
-        const coupler = joint(eye4(), ...pivot, tilt);
-        return [
-          [side * 0.45, 1.0, 0.42],
-          [side * 0.51, 0.9 + r.lift * 0.83, 1.22],
-          tf(coupler, [side * 0.48, 0.14, -0.49]),
-          tf(coupler, [side * 0.31, 0.37, -0.49]),
-        ];
+      function armJoints(gear, pivot, tilt, x) {
+        const a = [x, gear.foot[1], gear.foot[2]];
+        const b = tf(joint(eye4(), ...pivot, tilt), gear.wrist);
+        b[0] = x;
+        return [a, upperPin(a, b, gear.boom, gear.stick), b];
       }
-      function excavatorLinkage(r, pivot, tilt) {
-        return [
-          [0.31, 0.38, 0.51],
-          [0.29, 1.35 + r.lift * 1.18, 1.12 + r.reach * 0.43],
-          tf(joint(eye4(), ...pivot, tilt), [0, 0.24, -0.32]),
-        ];
+      function boomBend(a, k) {
+        return alongLink(a, k, .47, .165);
+      }
+      function bladeJoints(blade, side) {
+        const a = [side * 1.07, .345, -.225];
+        const b = tf(blade, [side * 1.066, .18, -.12]);
+        return [a, upperPin(a, b, .34, 1.536), b];
       }
       function toolTip(n, r) {
         if (n === 1 || n === 3) return scoopPose(n, r).lip;
@@ -1752,14 +1770,16 @@ function soilSlopeStep(dt) {
           add(base, 0, 0.43, 0, 1.83, 0.72, 2.28);
           add(base, 0, 1.14, 0.20, 1.26, 0.74, 1.60);
           add(base, 0, 1.44, -0.49, 1.05, 0.82, 0.95);
-          add(dozerBlade(r, base), 0, 0.37, 0.06, 2.27, 0.73, 0.37);
+          const blade = dozerBlade(r, eye4());
+          for (const side of [-1, 1]) arm(base, bladeJoints(blade, side), .119);
+          add(mm(base, blade), 0, 0.37, 0.06, 2.27, 0.73, 0.37);
         } else if (n === 1) {
           const rear = loaderRear(r, base), front = loaderFront(r, base);
           add(rear, 0, 0.47, -0.64, 1.80, 0.83, 1.29);
           add(rear, 0, 1.31, -0.39, 1.27, 0.90, 1.18);
           add(front, 0, 0.48, 0.65, 1.80, 0.86, 1.16);
           const { pivot, tilt, tool } = scoopPose(n, r, base);
-          for (const side of [-1, 1]) arm(front, loaderLinkage(r, pivot, tilt, side).slice(0, 3), 0.25);
+          for (const side of [-1, 1]) arm(front, armJoints(loaderGear, pivot, tilt, side * .30), .235);
           scoop(loaderScoop, tool);
         } else if (n === 2) {
           add(base, 0, 0.40, 0, 1.94, 0.78, 2.90);
@@ -1767,7 +1787,7 @@ function soilSlopeStep(dt) {
           const bed = truckBed(r, base);
           add(bed, 0, 0.04, 0.81, 1.55, 0.17, 1.90);
           for (const s of [-1, 1]) add(bed, s * 0.78, 0.37, 0.81, 0.18, 0.76, 1.90);
-          add(joint(bed, 0, 0.735, -0.10, tailgateAngle(r)), 0, -0.335, 0, 1.54, 0.67, 0.10);
+          add(joint(bed, 0, .735, -.192, tailgateAngle(r)), 0, -0.335, 0, 1.54, 0.67, 0.10);
           add(bed, 0, 0.47, 1.73, 1.60, 0.81, 0.12);
         } else {
           add(base, 0, 0.43, 0, 1.83, 0.72, 2.28);
@@ -1775,7 +1795,8 @@ function soilSlopeStep(dt) {
           add(house, 0, 0.25, -0.27, 1.61, 0.58, 1.64);
           add(house, -0.42, 0.70, 0.16, 0.79, 0.79, 0.97);
           const { pivot, tilt, tool } = scoopPose(n, r, base);
-          arm(house, excavatorLinkage(r, pivot, tilt), 0.28);
+          const [a, k, b] = armJoints(diggerGear, pivot, tilt, diggerGear.foot[0]);
+          arm(house, [a, boomBend(a, k), k, b], .28);
           scoop(excavatorScoop, tool);
         }
         return parts;
@@ -2220,12 +2241,20 @@ function soilSlopeStep(dt) {
       // Lateral and fore-aft half spacing of the supporting contacts.
       const stance = [[0.68, 0.8], [0.7, 0.72], [0.76, 0.95], [0.68, 0.8]];
       const neutral = () => ({ drive: 0, turn: 0, lift: 0, side: 0, dig: 0, dump: 0, feather: 0 });
+      // The odometer feeds soil and battery estimates. Animate the wheels
+      // from signed motion, including the opposite belt speeds in a pivot.
+      const runningGear = new WeakMap();
+      function wheelTravel(r, x) {
+        const g = runningGear.get(r);
+        return g ? g.travel - x * g.turn : 0;
+      }
       function machineStep(dt, c) {
         const n = active,
           r = rigs[n],
           s = Math.sin(r.yaw),
           co = Math.cos(r.yaw),
           old = r.speed,
+          oldYaw = r.yaw,
           oldLift = r.lift;
         const slope =
             (sample(h, r.x + s * 0.7, r.z + co * 0.7) - sample(h, r.x - s * 0.7, r.z - co * 0.7)) /
@@ -2269,6 +2298,12 @@ function soilSlopeStep(dt) {
           if (!blocksRig(n, r, turning)) Object.assign(r, turning);
         }
         r.travel += moved;
+        if (moved || r.yaw !== oldYaw) {
+          const gear = runningGear.get(r) || { travel: 0, turn: 0 };
+          gear.travel += moved * Math.sign(r.speed);
+          gear.turn += r.yaw - oldYaw;
+          runningGear.set(r, gear);
+        }
         if (n === 2 && r.payload > 0.01) r.haulDistance += moved;
         const tool = { ...r, lift: clamp(r.lift + c.lift * dt * 0.69 * feather, 0, 1) };
         if (n === 3) {
@@ -4162,14 +4197,14 @@ if(M==8){
           const x = side * 0.68, face = x + side * 0.215;
           extrude(trackOutline, x - 0.2, x + 0.2, "#30362f", "#2b302b");
           for (let k = 0; k < trackPads; k++) {
-            const [z, y, a] = trackPoint(r.travel + (k * trackLoop) / trackPads);
+            const [z, y, a] = trackPoint(wheelTravel(r, x) + (k * trackLoop) / trackPads);
             local(x, y + 0.012 * Math.sin(a), z + 0.012 * Math.cos(a), PI / 2 - a, 0, 0, () => {
               box(0, 0, 0, 0.5, 0.034, 0.118, k % 2 ? "#5f6153" : "#66685a");
               box(0, 0.03, 0, 0.5, 0.034, 0.03, "#74766a");
             });
           }
           // Sprocket, idler, rollers and the frame that carries them.
-          const turn = r.travel / 0.27;
+          const turn = wheelTravel(r, x) / .27;
           local(face, trackAxle, -trackSpan, 0, 0, 0, () => {
             lathe([[0, 0.25], [side * 0.03, 0.25], [side * 0.03, 0.12], [side * 0.06, 0.1], [side * 0.06, 0]], 8,
               ["#7b7c69", "#8f8f78", "#5d6052", "#b99a55"], turn, -side);
@@ -4270,16 +4305,61 @@ if(M==8){
         rod(b, e, 0.021, "#515443");
         box(...e, 0.078, 0.092, 0.078, "#ce793a");
       }
-      function lights(x, y, z) {
+      function lights(x, y, z, center = 0) {
         for (let s of [-1, 1]) {
-          box(s * x, y, z, 0.24, 0.18, 0.13, "#444a40");
-          box(s * x, y, z + 0.083, 0.17, 0.105, 0.055, "#fff0aa", 5);
+          box(center + s * x, y, z, 0.24, 0.18, 0.13, "#444a40");
+          box(center + s * x, y, z + 0.083, 0.17, 0.105, 0.055, "#fff0aa", 5);
         }
       }
-      function piston(a, b) {
-        let mid = a.map((x, i) => mix(x, b[i], 0.56));
-        rod(a, mid, 0.075, "#585f52");
-        rod(mid, b, 0.041, "#d2d5b6");
+      // Rigid barrel and gland. Only the exposed part of the polished rod
+      // changes with the distance between the two cross pins.
+      function piston(a, b, body, radius = .059) {
+        const axis = norm(sub(b, a));
+        const at = (s) => a.map((v, i) => v + axis[i] * s);
+        const collar = at(body - .045), end = at(body);
+        rod(a, collar, radius, "#454b42");
+        rod(collar, end, radius * 1.13, "#8b8f7c");
+        rod(end, b, radius * .51, "#dce1cc");
+      }
+      function alongLink(a, b, fraction, rise = 0, side = 0) {
+        const dy = b[1] - a[1], dz = b[2] - a[2], n = rise / Math.hypot(dy, dz);
+        return [a[0] + side, a[1] + fraction * dy + n * dz, a[2] + fraction * dz - n * dy];
+      }
+      function offsetPin(p, x) {
+        return [p[0] + x, p[1], p[2]];
+      }
+      function hinge(p, half, radius, ink = iron) {
+        pin(p, radius, ink, half);
+        for (const s of [-1, 1]) pin(offsetPin(p, s * (half + .009)), radius * .53, "#c8c9b0", .012);
+      }
+      // The small RC buckets use a geared wrist. Its two cheeks rotate with
+      // the bucket around the pin in the end of the arm.
+      function wristMount(spec, x, ink) {
+        const [_, y, z] = spec.wrist;
+        const loader = spec === loaderGear;
+        const back = loader ? -.43 : -.24, width = loader ? .067 : .107;
+        const cheek = loader ? .014 : .023;
+        for (const side of [-1, 1]) {
+          const mid = x + side * width;
+          extrude([[back - .053, .19], [back + .067, .23], [z + .085, y + .022],
+            [z + .02, y + .084], [z - .077, y + .045]], mid - cheek, mid + cheek, ink, ink);
+        }
+        if (loader) {
+          // Flush spindle ends leave room for the tire and its fender at full curl.
+          pin([x, y, z], .070, iron, .086);
+          pin([x, y, z], .034, "#c8c9b0", .093);
+        } else hinge([x, y, z], width + .031, .074, "#43473f");
+      }
+      function liftRams(a, k, b, loader, side) {
+        // Separate the boom pair from the outboard stick ram and the cab.
+        const liftLane = loader ? -.141 : side > 0 ? .348 : .202;
+        const offset = loader ? .205 : .209;
+        const foot = [a[0] + side * liftLane, loader ? .84 : .38, loader ? .53 : .74];
+        const eye = alongLink(a, k, .66, .055, side * liftLane);
+        const rear = alongLink(a, k, .30, .125, offset * side);
+        const toe = alongLink(k, b, -.17 * (loader ? loaderGear.boom / loaderGear.stick :
+          diggerGear.boom / diggerGear.stick), 0, offset * side);
+        return { foot, eye, rear, toe };
       }
       function bucket(spec, r, c) {
         const { width, section, lip } = spec,
@@ -4309,7 +4389,7 @@ if(M==8){
         box(0, -0.067, edgeZ, width + 0.03, 0.077, 0.13, "#9da394");
         for (let i = -2; i <= 2; i++)
           box(i * width * 0.187, lip[1] + 0.026, (edgeZ + lip[2]) * 0.5, width * 0.076, 0.065, lip[2] - edgeZ, "#bbc1af");
-        box(0, 0.17, section[1][0] - 0.02, width * 0.54, 0.28, 0.10, "#565c50");
+        box(0, 0.17, section[1][0] - 0.02, width * 0.36, 0.28, 0.078, "#565c50");
         if (r.payload > 0.005) {
           const fill = r.payload / r.capacity, height = 0.035 + 0.23 * fill;
           const cargo = r.cargo;
@@ -4331,7 +4411,10 @@ if(M==8){
         const top = r * 2 + 0.07, half = r + 0.06;
         box(x, top, z, 0.5, 0.045, half * 1.1, c);
         for (const e of [-1, 1])
-          local(x, top - 0.02, z + e * half * 0.55, e * 0.72, 0, 0, () => box(0, -0.06, e * 0.17, 0.5, 0.04, 0.4, edge));
+          local(x, top - .02, z + e * half * .55, e * .72, 0, 0, () => {
+            const inset = z * e < 0; // Leave the articulated waist clear at full steering lock.
+            box(0, inset ? -.024 : -.06, e * (inset ? .102 : .17), .5, .04, inset ? .23 : .40, edge);
+          });
       }
       function handrail(a, b, ht) {
         const top = (p) => [p[0], p[1] + ht, p[2]];
@@ -4389,14 +4472,20 @@ if(M==8){
             box(0, 0.36, -1.06, 0.46, 0.2, 0.14, "#3a3f38");
             const bladeJoint = dozerBlade(r, eye4());
             for (const side of [-1, 1]) {
-              const x = side * 0.73;
-              stripe(side * 0.705, 0.83, -0.3, side);
-              // Push arm from the track frame, lift ram from the hood, brace to the top.
-              const arm = tf(bladeJoint, [side * 0.99, 0.2, -0.1]), pivot = [side * 0.985, 0.33, -0.05];
-              strut(pivot, arm, 0.1, 0.16, ac);
-              pin([pivot[0], pivot[1], pivot[2]], 0.08, iron, 0.07);
-              piston([side * 0.52, 1.04, 0.62], tf(bladeJoint, [side * 0.56, 0.5, -0.1]));
-              rod([arm[0], arm[1] + 0.05, mix(pivot[2], arm[2], 0.5)], tf(bladeJoint, [side * 0.9, 0.62, -0.08]), 0.04, "#555b50");
+              stripe(side * .705, .83, -.3, side);
+              const [a, knee, tip] = bladeJoints(bladeJoint, side);
+              const root = [side * .995, 1.205, .372];
+              const eye = tf(bladeJoint, [side * 1.004, .585, -.115]);
+              strut([side * .52, 1.075, .43], root, .098, .132, p);
+              strut(a, knee, .123, .167, p);
+              strut(knee, tip, .101, .147, ac, .118);
+              pin([side * .986, a[1], a[2]], .087, ac, .115);
+              hinge(a, .076, .074);
+              hinge(knee, .071, .073);
+              pin(tip, .063, iron, .079);
+              pin(root, .06, iron, .081);
+              pin(eye, .06, iron, .084);
+              piston(root, eye, .748, .052);
             }
             lights(0.4, 1.82, -0.1);
             antenna(-0.44, 1.86, -0.8, r);
@@ -4405,76 +4494,82 @@ if(M==8){
           if (n === 1) {
             local(0, 0, -0.04, 0, loaderRearYaw(r), 0, () => {
               for (let x of [-0.7, 0.7]) {
-                wheel(x, -0.72, 0.46, r.travel, hi);
+                wheel(x, -.72, .46, wheelTravel(r, x), hi);
                 fender(x, -0.72, 0.46, Math.sign(x), hi, ac);
               }
               box(0, 0.55, -0.5, 0.9, 0.36, 1.36, "#3a3f38");
-              extrude([[-1.22, 0.7], [-0.5, 0.7], [-0.5, 1.2], [-1.02, 1.2], [-1.22, 1.04]], -0.56, 0.56,
+              extrude([[-1.22, 0.7], [-0.5, 0.7], [-0.5, 1.2], [-1.02, 1.2], [-1.22, 1.04]], -.44, .44,
                 [ac, p, hi, p, p], p);
               for (const side of [-1, 1])
-                for (let k = 0; k < 4; k++) box(side * 0.57, 0.96, -1.08 + k * 0.14, 0.02, 0.24, 0.05, "#3a403a");
-              box(0, 0.58, -1.24, 1.26, 0.3, 0.2, ac);
+                for (let k = 0; k < 4; k++) box(side * .445, 1.09, -1.08 + k * .14, .02, .183, .05, "#3a403a");
+              box(0, .58, -1.296, 1.26, .3, .109, ac);
               reflectors(.58, -1.35, 1.18);
               grille(0, 0.9, -1.235, 0.84, 0.26, 5, -1);
-              stack(0.3, 1.2, -0.82, 0.34);
-              cab(0, 0.99, -0.2, 1.0, 0.72, 0.8, p, hi);
-              for (const y of [0.42, 0.62, 0.82]) box(-0.56, y, -0.16, 0.14, 0.035, 0.3, iron);
+              stack(.3, 1.2, -.923, .34);
+              cab(0, .99, -.415, .897, .72, .681, p, hi);
+              for (const y of [0.42, 0.62, 0.82]) box(-.56, y, -.146, .14, .035, .127, iron);
               handrail([-0.6, 0.86, -0.02], [-0.6, 0.86, -0.3], 0.3);
-              lights(0.38, 1.79, 0.18);
+              lights(.338, 1.793, -.176);
               antenna(0.42, 1.84, -0.5, r);
             });
             local(0, 0, 0.02, 0, loaderFrontYaw(r), 0, () => {
               for (let x of [-0.7, 0.7]) {
-                wheel(x, 0.7, 0.46, r.travel, hi);
+                wheel(x, .70, .46, wheelTravel(r, x), hi);
                 fender(x, 0.7, 0.46, Math.sign(x), hi, ac);
               }
-              box(0, 0.58, 0.52, 0.86, 0.4, 0.98, p);
+              box(0, 0.58, 0.47, 0.86, 0.4, 0.83, p);
               beam([0, 0.42, 0.02], [0, 0.82, 0.02], 0.13, 0.13, iron, 7);
-              const { pivot, tilt } = scoopPose(n, r), coupler = joint(eye4(), ...pivot, tilt);
-              let knee = null, wrist = null;
+              const { pivot, tilt } = scoopPose(n, r);
               for (const s of [-1, 1]) {
-                const [a, k, b, link] = loaderLinkage(r, pivot, tilt, s);
-                box(s * 0.45, 0.94, 0.4, 0.15, 0.52, 0.3, p);
-                strut(a, k, 0.11, 0.22, hi, 0.27);
-                strut(k, b, 0.11, 0.27, p, 0.16);
-                pin([a[0], a[1], a[2]], 0.09, iron, 0.09);
-                pin([b[0], b[1], b[2]], 0.08, iron, 0.08);
-                piston([s * 0.4, 0.64, 0.6], [k[0] - s * 0.06, k[1] - 0.1, k[2] - 0.04]);
-                knee = k;
-                wrist = b;
+                // The inner boom and outboard forearm share the elbow axle. The
+                // narrower mounting ears leave space for the tires at full curl.
+                const [a, k, b] = armJoints(loaderGear, pivot, tilt, s * .248);
+                const { foot, eye, rear, toe } = liftRams(a, k, b, true, s);
+                const elbow = offsetPin(k, s * .10), wrist = offsetPin(b, s * .10);
+                extrude([[.44, .76], [.73, .76], [.72, 1.52], [.60, 1.69], [.49, 1.48]],
+                  a[0] - .062, a[0] + .062, ac, p);
+                strut(a, k, .103, .18, p, .15);
+                strut(offsetPin(toe, -s * .105), elbow, .091, .135, hi);
+                strut(elbow, wrist, .092, .16, p, .095);
+                strut(alongLink(a, k, .30), rear, .076, .09, hi);
+                hinge(a, .086, .092);
+                hinge(offsetPin(k, s * .052), .122, .089);
+                pin(offsetPin(eye, s * .065), .044, iron, .092);
+                pin(rear, .044, iron, .056);
+                pin(offsetPin(toe, -s * .0525), .043, iron, .103);
+                piston(foot, eye, .833, .056);
+                piston(rear, toe, .599, .044);
               }
-              // Z-bar: a cross tube carries a bellcrank that rolls the bucket.
-              const tube = knee.map((v, i) => mix(v, wrist[i], 0.42)),
-                crank = [0, tube[1] + 0.34, tube[2] + 0.02], toe = [0, tube[1] - 0.08, tube[2] + 0.1];
-              rod([-0.5, tube[1], tube[2]], [0.5, tube[1], tube[2]], 0.065, ac);
-              strut(crank, toe, 0.09, 0.14, hi);
-              piston([0, 1.14, 0.42], crank);
-              rod(toe, tf(coupler, [0, 0.42, -0.34]), 0.045, dark);
-              local(...pivot, tilt, 0, 0, () => bucket(loaderScoop, r, p));
-              lights(0.46, 1.0, 0.92);
+              pin([0, .84, .53], .07, ac, .27);
+              local(...pivot, tilt, 0, 0, () => {
+                bucket(loaderScoop, r, p);
+                for (const s of [-1, 1]) wristMount(loaderGear, s * .348, ac);
+              });
+              lights(.69, 1.09, .92);
             });
           }
           if (n === 2) {
             for (let x of [-0.76, 0.76]) {
-              for (let z of [-0.97, -0.24]) wheel(x, z, 0.41, r.travel, "#b9b08a");
-              local(x, 0, 0.94, 0, -r.steer * 0.34, 0, () => wheel(0, 0, 0.41, r.travel, "#b9b08a", Math.sign(x)));
+              for (const z of [-.99, -.216]) wheel(x, z, .344, wheelTravel(r, x), "#b9b08a");
+              local(x, 0, 0.94, 0, -r.steer * 0.34, 0, () => wheel(0, 0, .386, wheelTravel(r, x), "#b9b08a", Math.sign(x)));
               box(x, 0.3, -1.44, 0.42, 0.34, 0.03, "#2e3430");
-              box(x * 0.98, 0.52, 0.34, 0.26, 0.24, 0.3, "#8f917d");
-              box(x * 0.98, 0.65, 0.34, 0.28, 0.03, 0.32, "#b3b59c");
+              box(x * 0.98, .52, .302, .26, .24, .268, "#8f917d");
+              box(x * 0.98, .65, .302, .28, .03, .289, "#b3b59c");
             }
             for (const side of [-1, 1]) box(side * 0.3, 0.5, -0.1, 0.13, 0.18, 2.92, "#3a3f38");
-            for (const z of [-1.4, -0.6, 0.2]) box(0, 0.5, z, 0.6, 0.12, 0.1, "#30352f");
-            box(0, 0.42, -0.6, 0.5, 0.22, 0.5, "#4a4f45");
+            for (const z of [-1.4, -1.023, .2]) box(0, 0.5, z, 0.6, 0.12, 0.1, "#30352f");
+            box(0, .33, -.6, .50, .159, .50, "#4a4f45");
             // Cab-over tractor with bumper, steps and mirrors.
-            box(0, 0.8, 0.92, 1.44, 0.44, 1.0, p);
-            box(0, 0.6, 0.92, 1.46, 0.06, 1.02, ac);
-            cab(0, 0.98, 0.9, 1.26, 0.56, 0.8, p, hi);
+            box(0, .95, .978, 1.44, .229, .885, p);
+            box(0, .703, .968, .748, .30, .858, ac);
+            for (const s of [-1, 1]) box(s * .709, .836, .993, .632, .049, .957, ac);
+            cab(0, .98, .996, 1.26, .56, .8, p, hi);
             box(0, 0.5, 1.5, 1.62, 0.2, 0.16, "#8f917d");
             box(0, 0.5, 1.59, 1.2, 0.07, 0.03, "#3a403a");
             grille(0, 0.84, 1.425, 0.62, 0.26, 6);
             lights(0.56, 0.84, 1.38);
             for (const side of [-1, 1]) {
-              box(side * 0.74, 0.5, 1.05, 0.12, 0.04, 0.28, iron);
+              box(side * .75, .416, .361, .34, .054, .146, iron);
               rod([side * 0.65, 1.28, 1.26], [side * 0.84, 1.36, 1.3], 0.016, "#3d443c");
               box(side * 0.85, 1.36, 1.3, 0.04, 0.2, 0.1, "#3a403a");
               box(side * 0.6, 0.62, -1.46, 0.16, 0.08, 0.04, "#d2603c", 5);
@@ -4482,7 +4577,9 @@ if(M==8){
             antenna(-0.7, 1.02, 1.42, r);
             local(0, 0.77, -1.31, -r.lift * 1.12, 0, 0, () => {
               box(0, 0.04, 0.81, 1.55, 0.17, 1.90, "#a47b49");
-              for (const z of [0.2, 0.81, 1.42]) box(0, -0.07, z, 1.5, 0.07, 0.1, ac);
+              for (const z of [.23, .81, 1.42])
+                for (const side of [-1, 1]) box(side * .35, -.069, z, .29, .056, .102, ac);
+              for (const s of [-1, 1]) box(s * .125, -.079, 1.31, .054, .181, .18, iron);
               for (let s of [-1, 1]) {
                 box(s * 0.77, 0.36, 0.81, 0.12, 0.64, 1.90, p);
                 box(s * 0.78, 0.7, 0.81, 0.17, 0.11, 1.93, hi);
@@ -4490,17 +4587,24 @@ if(M==8){
                 for (let j = 0; j < 5; j++)
                   box(s * 0.846, 0.37, 0.03 + j * 0.40, 0.06, 0.57, 0.075, ac);
               }
-              local(0, 0.735, -0.10, tailgateAngle(r), 0, 0, () => {
+              for (const s of [-1, 1]) {
+                box(s * .779, .708, -.157, .124, .124, .203, ac);
+                pin([s * .779, .735, -.192], .065, iron, .113);
+              }
+              local(0, .735, -.192, tailgateAngle(r), 0, 0, () => {
                 box(0, -0.335, 0, 1.54, 0.67, 0.10, hi);
                 box(0, -0.50, -0.056, 1.43, 0.065, 0.018, ac);
                 box(0, -0.2, -0.056, 1.43, 0.065, 0.018, ac);
                 for (const s of [-1, 1]) box(s * 0.74, -0.02, 0, 0.1, 0.1, 0.14, iron);
               });
               // Bulkhead and the canopy that shields the cab from the loader.
-              box(0, 0.53, 1.73, 1.6, 0.93, 0.12, p);
-              box(0, 1.0, 2.08, 1.52, 0.07, 0.82, p);
-              box(0, 0.955, 2.47, 1.52, 0.16, 0.05, hi);
-              for (const s of [-1, 1]) box(s * 0.74, 0.93, 2.08, 0.05, 0.1, 0.8, ac);
+              box(0, .53, 1.72, 1.6, .93, .12, p);
+              box(0, 1.105, 2.08, 1.52, .07, .82, p);
+              box(0, 1.080, 2.47, 1.52, .12, .05, hi);
+              for (const s of [-1, 1]) {
+                box(s * .74, 1.068, 2.08, .05, .087, .8, ac);
+                box(s * .74, 1.01, 1.72, .12, .17, .12, ac);
+              }
               if (r.payload > 0.006) {
                 const cargo = r.cargo, fill = Math.min(1, r.payload / r.capacity);
                 const offset = .78 + .62 * (cargo?.shift ?? 0);
@@ -4522,10 +4626,16 @@ if(M==8){
                 }
               }
             });
-            piston(
-              [0, 0.61, -0.58],
-              [0, 0.73 + Math.sin(r.lift * 1.12) * 1.35, -1.31 + Math.cos(r.lift * 1.12) * 1.35],
-            );
+            const tiltFrame = truckBed(r, eye4());
+            const heel = [0, .53, -.76], eye = tf(tiltFrame, [0, -.113, 1.31]);
+            for (const s of [-1, 1]) {
+              strut([s * .30, .54, -1.31], [s * .30, .77, -1.31], .148, .207, ac);
+              strut([s * .109, .53, -.76], [s * .109, .48, -.62], .061, .15, iron);
+            }
+            pin([0, .77, -1.31], .077, iron, .485);
+            pin(heel, .073, iron, .163);
+            pin(eye, .072, iron, .162);
+            piston(heel, eye, .709, .064);
           }
           if (n === 3) {
             box(0, 0.44, 0, 0.92, 0.3, 1.3, "#3a3f38");
@@ -4546,29 +4656,39 @@ if(M==8){
               cab(-0.42, 0.33, 0.16, 0.72, 0.72, 0.87, p, hi);
               stripe(0.8, 0.12, -0.5, 1);
               antenna(0.2, 0.66, -0.78, r);
-              const { pivot, tilt } = scoopPose(n, r),
-                [a, k, b] = excavatorLinkage(r, pivot, tilt), coupler = joint(eye4(), ...pivot, tilt),
-                x = a[0], lerp = (u, v, t) => u.map((q, i) => mix(q, v[i], t)),
-                // Gooseneck boom: the knuckle sits above the chord from foot to elbow.
-                chord = sub(k, a), length = Math.hypot(chord[1], chord[2]),
-                up = [0, chord[2] / length, -chord[1] / length],
-                knuckle = lerp(a, k, 0.52).map((q, i) => q + up[i] * 0.2),
-                stick = sub(b, k), reach = Math.hypot(stick[1], stick[2]),
-                tail = k.map((q, i) => q - (stick[i] / reach) * 0.24);
-              strut(a, knuckle, 0.2, 0.24, p, 0.32);
-              strut(knuckle, k, 0.2, 0.32, p, 0.2);
-              strut(tail, b, 0.15, 0.24, hi, 0.13);
-              for (const side of [-1, 1])
-                piston([x + side * 0.17, 0.26, 0.92], [knuckle[0] + side * 0.13, knuckle[1] - 0.1, knuckle[2] + 0.02]);
-              piston([x, knuckle[1] + 0.2, knuckle[2] - 0.08], [tail[0], tail[1] + 0.02, tail[2]]);
-              const horn = lerp(k, b, 0.3).map((q, i) => q + (i === 1 ? 0.16 : 0)),
-                dog = tf(coupler, [0, 0.46, -0.18]);
-              piston(horn, dog);
-              rod(dog, lerp(k, b, 0.86), 0.035, dark);
-              for (const point of [a, k, b]) pin(point, 0.09);
-              pin(knuckle, 0.06, ac, 0.12);
-              local(...pivot, tilt, 0, 0, () => bucket(excavatorScoop, r, "#a79052"));
-              lights(-0.42, 1.2, 0.5);
+              const { pivot, tilt } = scoopPose(n, r);
+              const [a, k, b] = armJoints(diggerGear, pivot, tilt, diggerGear.foot[0]);
+              const knuckle = boomBend(a, k);
+              const tail = alongLink(k, b, -.17 * diggerGear.boom / diggerGear.stick);
+              // Cut a fork at the elbow. The stick and its counterlever turn between
+              // the two cheek plates, clear of the boom even at the tightest fold.
+              const fork = alongLink(knuckle, k, .53);
+              strut(a, knuckle, .191, .214, p, .280);
+              strut(knuckle, fork, .191, .280, p, .203);
+              strut(tail, k, .129, .164, hi, .21);
+              strut(k, b, .129, .21, hi, .111);
+              for (const s of [-1, 1]) {
+                const cheek = s * .110;
+                strut(offsetPin(fork, cheek), offsetPin(k, cheek), .060, .203, p, .155);
+                const { foot, eye } = liftRams(a, k, b, false, s);
+                strut([foot[0], .16, .49], foot, .112, .16, ac);
+                strut([a[0] + s * .116, .19, .50], offsetPin(a, s * .116), .035, .224, p);
+                piston(foot, eye, .867, .059);
+                pin(foot, .062, iron, .061);
+              }
+              const { rear, toe } = liftRams(a, k, b, false, 1);
+              piston(rear, toe, .905, .055);
+              pin(alongLink(a, k, .66, .055, .073), .067, ac, .330);
+              pin(alongLink(a, k, .30, .125, .050), .056, ac, .210);
+              pin(offsetPin(tail, .052), .061, iron, .21);
+              hinge(a, .18, .097);
+              hinge(k, .156, .092);
+              hinge(knuckle, .109, .054, ac);
+              local(...pivot, tilt, 0, 0, () => {
+                bucket(excavatorScoop, r, "#a79052");
+                wristMount(diggerGear, 0, ac);
+              });
+              lights(.218, 1.183, .506, -.42);
             });
           }
         });
@@ -4985,26 +5105,25 @@ if(M==8){
             f: Math.max(0.622, 2 * Math.atan(0.42 / a)),
           };
         }
-        let x = r.x - s * 5.5 + c,
-          z = r.z - c * 5.5 - s;
+        // Look past the cab toward the working side, staying with the
+        // turntable when slewing and keeping the raised bed in frame.
+        const dig = active === 3, tipper = active === 2;
+        const heading = r.yaw + (dig ? r.house : 0);
+        const sn = Math.sin(heading), cs = Math.cos(heading);
+        const back = tipper ? 2.14 : dig ? 1.82 : 2.38, side = dig ? 6.13 : 4.75;
+        const lead = dig ? 1.18 : tipper ? -.12 : .83;
+        const x = r.x - sn * back + cs * side;
+        const z = r.z - cs * back - sn * side;
+        const height = (dig ? 1.31 : 1.02) + r.lift * (dig ? .56 : tipper ? .692 : .49);
+        let y = Math.max(r.y + height + 2.11, sample(h, x, z) + 1.45, 2.32);
         for (let j = 0; j < rigs.length; j++) {
-          if (j !== active && Math.hypot(x - rigs[j].x, z - rigs[j].z) < 2.8) {
-            x = r.x - s * 4 - c * 1.3;
-            z = r.z - c * 4 + s * 1.3;
-          }
+          if (j !== active && Math.hypot(x - rigs[j].x, z - rigs[j].z) < 2.65)
+            y = Math.max(y, rigs[j].y + 3.62);
         }
         return {
-          e: [
-            x,
-            Math.max(
-              r.y + 2.65,
-              sample(h, x, z) + 1.07,
-              Math.abs(x) > 13 || Math.abs(z) > 9.6 ? 2.15 : 0,
-            ),
-            z,
-          ],
-          t: [r.x + s * 1.28, r.y + 0.68, r.z + c * 1.28],
-          f: 1.03,
+          e: [x, y, z],
+          t: [r.x + sn * lead, r.y + height, r.z + cs * lead],
+          f: Math.max(dig ? .881 : tipper ? .924 : .850, 2 * Math.atan(.50 / a)),
         };
       }
       function updateCamera(dt) {
@@ -5129,6 +5248,8 @@ if(M==8){
               r.cargo?.moisture ?? 0,
               r.sway,
               r.reach,
+              wheelTravel(r, 0),
+              i === 0 ? bladeHeight(r) : i === 2 ? 0 : scoopPose(i, r).pivot[1],
             ]
               .map((v) => Math.round(v * 75))
               .join(",");

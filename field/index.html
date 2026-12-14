@@ -478,10 +478,11 @@ function deposit(x,z,rx,rz,yaw,amount,composition=null){
 }
 // Loader pin positions and cutting edge are shared by the model and terrain solver.
 const loaderRoot=[0,1.41,.46],loaderPin=[0,-.11,2.22],loaderEdge=[0,-.30,1.06];
-const loaderLiftBase=[.45,.64,.44],loaderLiftEye=[.45,.12,1.39];
+const loaderLiftBase=[.274,.81,.39],loaderLiftEye=[.274,.105,1.21];
 const loaderRockerPin=[0,.31,1.42],loaderDogEye=[0,.20,-.26],loaderCurlBase=[0,.29,.30];
 const loaderRockerLength=.53,loaderDogLength=.65,loaderRockerThrow=1.03,loaderRockerApex=.36;
 const loaderLipHalf=1.17;
+const forkX=1.374, rockerX=1.29, dogX=1.228;
 
 function loaderLinkage(toolInArm){
  const eye=pt(toolInArm,loaderDogEye),pivot=loaderRockerPin;
@@ -495,9 +496,36 @@ function loaderLinkage(toolInArm){
   piston:pt(rocker,[0,loaderRockerApex*Math.sin(loaderRockerThrow),loaderRockerApex*Math.cos(loaderRockerThrow)])};
 }
 
+// Close the triangle at the upper of the two possible elbows. A tilting
+// blade moves its eye sideways, so reserve that part of the second link
+// before solving in the plane of the first. Both pin distances stay fixed.
+function upperPin(a, b, first, second) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+  const d2 = dy * dy + dz * dz;
+  const along = (d2 + first * first - second * second + dx * dx) / (2 * d2);
+  const up = Math.sqrt(Math.max(0, first * first / d2 - along * along));
+  return [a[0], a[1] + dy * along + dz * up, a[2] + dz * along - dy * up];
+}
+const bladeFoot = [1.34, .60, -.38], bladeEye = [1.306, -.05, -.283];
+const liftFoot = [1.302, 1.50, .26], liftEye = [1.305, .28, -.29];
+function mirror(p, side) { return [side * p[0], p[1], p[2]] }
+function bladeJoints(localTool, side) {
+  const a = mirror(bladeFoot, side), b = pt(localTool, mirror(bladeEye, side));
+  return [a, upperPin(a, b, .46, 1.856), b];
+}
+const truckFoot = [0, .64, -.94], truckEye = [0, -.113, 1.58];
+const rearRadius = .42, frontRadius = .46;
+const runningGear = new WeakMap();
+function wheelTravel(v, x) {
+  return v.travel - x * (runningGear.get(v) || 0);
+}
+
 // The solver samples the cutting lip from the very same joint chain we draw.
 function toolJoints(v,m){let l=v.lift,cu=v.curl;const j=(base,...args)=>matmul(base,pose(...args));
- if(v.type===0){let tool=j(m,0,.13+l*1.39,1.80,0,-.08-l*.18,(cu-.5)*.49);return {tool,lip:[0,-.40,.20]}}
+ if(v.type===0){
+  const localTool=pose(0,.13+l*1.39,1.80,0,-.08-l*.18,(cu-.5)*.49);
+  return {tool:matmul(m,localTool),localTool,lip:[0,-.40,.20]}
+ }
  if(v.type===1){
   let base=j(m,0,0,0,-v.turn*.40),liftAngle=.49-l*1.37;
   // Limit nose-down curl near the ground. The linkage levels the bucket as it lifts.
@@ -522,10 +550,12 @@ function vehicleSolids(v){
  if(v.type===0){
   for(let s of [-1,1]){
    track(m,s*.80,-.10,2.62);
-   const pivot=pt(m,[s*1.34,.58,-.48]),pin=pt(rig.tool,[s*1.28,-.05,-.25]);
-   const d=Math.hypot(...sub(pin,pivot));
-   const axis=pose(...pivot,Math.atan2(pin[0]-pivot[0],pin[2]-pivot[2]),-Math.asin((pin[1]-pivot[1])/d));
-   solid(axis,0,0,d/2,.14,.18,d);
+   const [a,k,b] = bladeJoints(rig.localTool, s);
+   for (const [from,to] of [[a,k],[k,b]]) {
+     const delta=sub(to,from), d=Math.hypot(...delta);
+     const pin=pose(...from,Math.atan2(delta[0],delta[2]),-Math.asin(delta[1]/d));
+     solid(matmul(m,pin),0,0,d/2,.135,.167,d);
+   }
   }
   solid(m,0,.93,-.06,1.49,.44,2.42);
   solid(m,0,1.38,.38,1.37,.52,1.60);
@@ -541,7 +571,9 @@ function vehicleSolids(v){
    solid(m,s*.90,.60,-.93,.52,1.20,1.21);
    solid(rig.base,s*.92,.61,.97,.52,1.22,1.23);
    solid(rig.base,s*.91,1.53,.91,.56,.11,1.36);
-   solid(rig.arm,s*.45,.045,1.10,.24,.25,2.35);
+   solid(rig.arm,s*.45,.045,.67,.216,.245,1.57);
+   solid(rig.arm,s*.91,.04,1.43,1.02,.188,.15);
+   solid(rig.arm,s*forkX,-.032,1.83,.127,.252,.91);
    solid(rig.tool,s*(loaderLipHalf-.04),-.10,.19,.09,.43,1.20);
   }
   solid(rig.tool,0,.12,-.35,2*loaderLipHalf,.68,.16);
@@ -551,7 +583,10 @@ function vehicleSolids(v){
   solid(m,0,.69,-.06,1.73,.31,3.49);
   solid(m,0,1.05,1.18,2.02,.50,1.14);
   solid(m,0,1.72,1.10,1.86,.98,1.15);
-  for(let s of [-1,1])for(let z of [-1.22,-.27,1.25])solid(m,s*.96,.51,z,.52,1.01,1.04);
+  for(let s of [-1,1])for(let z of [-1.22,-.27,1.25]){
+    const r=z>0?frontRadius:rearRadius;
+    solid(m,s*.96,r,z,.52,2*r+.075,2*r+.075);
+  }
   solid(rig.tool,0,.08,.98,2.01,.16,2.23);
   for(let s of [-1,1]){
    solid(rig.tool,s*.99,.46,1,.17,.85,2.24);
@@ -1039,7 +1074,7 @@ function mechanics(dt,ctl){for(const v of vehicles){let mov=v.type===active,cmd=
  if(!mov)v.speed=0;
  const turn=mix(v.turn,cmd.steer,1-Math.exp(-dt*6));
  const steerRate=(v.type===0||v.type===3)?1.13:1.08*clamp(Math.abs(v.speed)/.85,0,1)*Math.sign(v.speed);
- const yaw=v.yaw-dt*turn*steerRate;
+ const oldYaw=v.yaw, yaw=oldYaw-dt*turn*steerRate;
  function travelTarget(yaw,turn){
    const x=clamp(v.x+Math.sin(yaw)*v.speed*dt,-HX+2.05,HX-2.05);
    const z=clamp(v.z+Math.cos(yaw)*v.speed*dt,-HZ+2.05,HZ-2.05);
@@ -1059,6 +1094,7 @@ function mechanics(dt,ctl){for(const v of vehicles){let mov=v.type===active,cmd=
    for(const key in motionTarget)v[key]=mix(v[key],motionTarget[key],travel);
  }
  v.travel+=v.speed*dt*travel;
+ if (v.yaw!==oldYaw) runningGear.set(v,(runningGear.get(v)||0)+v.yaw-oldYaw);
  if(travel<1)v.speed*=travel*.55;
  if(mov&&(Math.abs(v.speed)>.06||Math.abs(v.turn)>.1))tread(v,dt,fraction);
  if(v.type===2)sloughBed(v,dt);
@@ -1512,13 +1548,19 @@ function cameraStep(dt){let v=vehicles[active],aspect=renderW/renderH,portrait=a
  if(view===0){target=[0,.22,0];eye=[0,31,23];span=overSpan;pers=.095}
  if(view===1){if(time-lastOrbitGesture>8&&Math.abs(v.speed)<.04&&v.load<.07)orbitAngle+=dt*.026;let focus=portrait?.70:.12;target=[v.x*focus,.22,v.z*focus];eye=add(target,[Math.sin(orbitAngle)*31,23,Math.cos(orbitAngle)*31]);span=portrait?Math.max(9.5,8.8/aspect):Math.max(10.0,18.15/aspect);pers=.42}
  if(view===2){
-  // Look across the blade so the cab can't hide the moving cut.
-  const sn=Math.sin(v.yaw),cs=Math.cos(v.yaw),dozer=v.type===0;
-  const back=dozer?0.65:5.2,side=dozer?-4.9:3.9,lead=dozer?1.18:.85;
+  // Look across the blade or past the cab. Follow the turntable so that
+  // the excavator's working end stays in view when swinging sideways.
+  const blade=v.type===0, truck=v.type===2, dig=v.type===3;
+  const heading=v.yaw+(dig?v.swing:0), sn=Math.sin(heading), cs=Math.cos(heading);
+  const back=blade ? .65 : truck ? 2.50 : dig ? .67 : 1.63;
+  const side=blade ? -4.9 : dig ? 6.19 : 5.73;
+  const lead=blade?1.18:truck?-.15:1.13;
   const ex=v.x-sn*back+cs*side,ez=v.z-cs*back-sn*side;
-  target=[v.x+sn*lead,v.y+(dozer?0.58:.95),v.z+cs*lead];
-  eye=[ex,Math.max(v.y+(dozer?7.2:4.1),sample(h,ex,ez)+1.80),ez];
-  span=Math.max(dozer?2.75:3.40,3.15/aspect);pers=.92
+  const y=blade ? .58 : 1.25+v.lift*(truck ? .47 : .55);
+  target=[v.x+sn*lead,v.y+y,v.z+cs*lead];
+  eye=[ex,Math.max(v.y+(blade?7.2:y+2.78),sample(h,ex,ez)+1.80),ez];
+  span=blade ? Math.max(2.75,3.15/aspect) : Math.max(truck ? 4.22 : dig ? 3.84 : 4.01,5.92/aspect);
+  pers=.92
  }
  let k=camInit?1-Math.exp(-dt*4.5):1;camInit=true;cameraEye=cameraEye.map((x,i)=>mix(x,eye[i],k));cameraAim=cameraAim.map((x,i)=>mix(x,target[i],k));cameraSpan=mix(cameraSpan,span,k);cameraPerspective=mix(cameraPerspective,pers,k);
  let distance=Math.hypot(...sub(cameraEye,cameraAim)),p=cameraPerspective/distance,b=1-cameraPerspective,n=.15,f=140,A=-(2*b+p*(f+n))/(f-n),B=-(b+p*n)+A*n;
@@ -1889,14 +1931,62 @@ function cab(x,y,z,w,ht,len,col){box(x,y+.07,z,w+.1,.14,len+.11,col);box(x,y+ht*
  box(x,y+ht*.49,z+len*.478,w*.83,ht*.72,.025,'#85a9a0',9);for(let s of [-1,1]){for(let q of [-1,1])box(x+s*w*.49,y+ht*.52,z+q*len*.49,.09,ht,.085,frame);box(x+s*w*.48,y+ht*.49,z-.12,.062,ht*.86,.067,frame);box(x+s*w*.53,y+.27,z,.08,.08,.26,bright)}
  box(x,y+ht,z,w+.28,.15,len+.24,col);box(x,y+ht+.08,z-.04,w*.59,.045,len*.5,bright);
  cyl([x+w*.33,y+ht+.08,z-len*.27],[x+w*.33,y+ht+.24,z-len*.27],.10,.085,'#f39c45',7,5)}
-function track(x,z,len){prism(x,.52,[[z-len*.5+.22,.08],[z+len*.5-.24,.08],[z+len*.5,.35],[z+len*.5-.13,.75],[z+len*.5-.32,.88],[z-len*.5+.30,.88],[z-len*.5,.63],[z-len*.5,.32]],rubber);
- let side=Math.sign(x),outer=x+side*.28;for(let i=0;i<5;i++){let zz=z-len*.36+i*len*.18;cyl([outer-side*.02,.45,zz],[outer+side*.075,.45,zz],i===0||i===4?.31:.24,i===0||i===4?.31:.24,cleat,10);cyl([outer+side*.076,.45,zz],[outer+side*.10,.45,zz],.11,.11,metal,7)}
- for(let k=0;k<12;k++){let zz=z-len*.42+len*.84*k/11;box(x,.86,zz,.57,.10,.105,cleat);box(outer,.14,zz,.075,.13,.09,cleat)}
- // Carry the crossbars around the return end of the belt.
- for(const [y,offset,tilt] of [[.20,.103,-.74],[.375,-.01,0],[.56,-.01,0],[.732,.114,.874]]){
-   local(pose(x,y,z-len*.5+offset,0,tilt),()=>box(0,0,0,.55,.091,.061,cleat))
- }
- box(x,.96,z,.65,.10,len*.88,'#b39958')}
+// Rigid track frames with a separate moving belt. The two chassis use
+// the same pitch and axle centers, with a small offset in the frame.
+const trackRadius = .402, trackY = .43, trackSpan = .88;
+const trackLoop = 4 * trackSpan + TAU * trackRadius, padCount = 28;
+function beltPoint(s) {
+  const run = 2 * trackSpan, arc = Math.PI * trackRadius;
+  if (s < run) return [trackY - trackRadius, trackSpan - s, 0];
+  s -= run;
+  if (s < arc) {
+    const a = s / trackRadius;
+    return [trackY - trackRadius * Math.cos(a), -trackSpan - trackRadius * Math.sin(a), a];
+  }
+  s -= arc;
+  if (s < run) return [trackY + trackRadius, -trackSpan + s, Math.PI];
+  const a = (s - run) / trackRadius;
+  return [trackY + trackRadius * Math.cos(a), trackSpan + trackRadius * Math.sin(a), Math.PI + a];
+}
+// Cache fractions of a single pad pitch. This keeps a belt to one draw
+// even during tight turns where the two sides counter-rotate.
+const beltFrames = Array.from({length: 16}, (_, phase) => bake(() => {
+  for (let i = 0; i < padCount; i++) {
+    const [y,z,angle] = beltPoint((i + phase/16) * trackLoop / padCount);
+    local(pose(0,y,z,0,angle), () => box(0,0,0,.575,.131,.113,cleat));
+  }
+}));
+function track(x,z) {
+  const outline = [];
+  for (const [center,sign] of [[-trackSpan,-1],[trackSpan,1]]) {
+    for (let i=0; i<=8; i++) {
+      const a = Math.PI*i/8;
+      outline.push([z+center+sign*.391*Math.sin(a), trackY+sign*.391*Math.cos(a)]);
+    }
+  }
+  prism(x,.52,outline,rubber);
+  const side=Math.sign(x), outer=x+side*.28;
+  for(let i=-2;i<=2;i++){
+    const zz=z+trackSpan*i/2, r=Math.abs(i)===2 ? .319 : .209;
+    cyl([outer-side*.02,trackY,zz],[outer+side*.046,trackY,zz],r,r,cleat,10);
+    cyl([outer+side*.046,trackY,zz],[outer+side*.072,trackY,zz],.097,.097,metal,7);
+  }
+  box(x,.96,z,.65,.10,2.26,'#b39958');
+}
+const sprocket = bake(() => {
+  for(let j=0;j<5;j++) {
+    const a = j*TAU/5;
+    box(0,.216*Math.cos(a),.216*Math.sin(a),.027,.059,.061,'#bd9c5d');
+  }
+});
+function runningTracks(place,v,m) {
+  for (const side of [-1,1]) {
+    const x=side*(v.type===0 ? .8 : .79), z=v.type===0 ? -.1 : 0;
+    const distance=wheelTravel(v,x), pitch=distance*padCount/trackLoop;
+    place(beltFrames[Math.floor((pitch-Math.floor(pitch))*beltFrames.length)], matmul(m,pose(x,0,z)));
+    place(sprocket, matmul(m,pose(x+side*.337,trackY,z-trackSpan,0,distance/trackRadius)));
+  }
+}
 function wheel(x,z,r=.57){let s=Math.sign(x);cyl([x-.22,r,z],[x+.22,r,z],r,r,rubber,14);
  for(let k=0;k<12;k++){let a=k*TAU/12;local(pose(x,r+Math.cos(a)*r,z+Math.sin(a)*r,0,a),()=>box(0,0,0,.48,.085,.145,cleat))}
  let xx=x+s*.24;cyl([xx,r,z],[xx+s*.04,r,z],r*.57,r*.57,metal,10);cyl([xx+s*.045,r,z],[xx+s*.095,r,z],r*.34,r*.34,'#b09d63',8);for(let k=0;k<5;k++){let a=k*TAU/5;box(xx+s*.104,r+r*.23*Math.cos(a),z+r*.23*Math.sin(a),.045,.055,.055,dark)}}
@@ -1904,7 +1994,7 @@ function vents(x,y,z,side){for(let j=0;j<5;j++)box(x,y,z+j*.12,.035,.17+.035*j,.
 function exhaust(x,y,z,ht){cyl([x,y,z],[x,y+ht,z],.08,.08,dark,6);cyl([x,y+ht,z],[x,y+ht+.04,z+.10],.12,.105,metal,6)}
 function rails(x,y,z,len){for(let q of [-1,1])cyl([x,y,z+q*len*.48],[x,y+.39,z+q*len*.48],.035,.035,bright,5);cyl([x,y+.39,z-len*.49],[x,y+.39,z+len*.49],.035,.035,bright,5)}
 const wheelSets={};
-for(let radius of [.51,.61,.62])for(let side of [-1,1])wheelSets[radius+','+side]=bake(()=>local(pose(-side,-radius,0),()=>wheel(side,0,radius)));
+for(let radius of [rearRadius,frontRadius,.61,.62])for(let side of [-1,1])wheelSets[radius+','+side]=bake(()=>local(pose(-side,-radius,0),()=>wheel(side,0,radius)));
 // Rear reflectors and a small painted hazard panel on the counterweight.
 function reflectors(y, z, width) {
   const w = width * .32, h = width * .073;
@@ -1920,10 +2010,27 @@ function reflectors(y, z, width) {
   }
 }
 const chassis=[
-bake(()=>{for(let s of [-1,1])track(s*.80,-.10,2.62);box(0,.88,-.06,1.50,.45,2.42,amber);reflectors(.881,-1.282,1.36);prism(0,1.37,[[-.35,1.06],[1.23,1.06],[1.14,1.53],[.83,1.67],[-.35,1.67]],yellow);cab(0,1.13,-.65,1.17,.95,.90,amber);exhaust(-.38,1.63,.42,.48);box(0,1.34,1.19,1.06,.34,.08,frame);for(let k=0;k<7;k++)box(-.42+k*.14,1.34,1.24,.04,.28,.05,metal);for(let s of [-1,1]){vents(s*.699,1.43,.05,1);badge(s*.758,1.01,-.85,s);stencil(s*.759,1.03,-.42,.041,'01',s>0)}lampPair(.62,1.55,.99)}),
-bake(()=>{box(0,.75,-.62,1.62,.50,1.67,orange);box(0,.98,-1.57,1.46,.40,.12,frame);for(let k=0;k<7;k++)box(-.51+k*.17,1.02,-1.642,.075,.24,.035,metal);for(let s of [-1,1]){box(s*.61,.85,-1.65,.15,.11,.028,'#cb6847',5);box(s*.79,1.13,-1.29,.19,.08,.22,bright)}prism(0,1.57,[[-1.62,.88],[-.90,.90],[-.67,1.35],[-1.52,1.43]],orange);cab(0,1.12,-.43,1.23,1.04,1.04,orange);exhaust(.56,1.33,-1.17,.56);for(let s of [-1,1]){box(s*.90,1.51,-.96,.61,.12,1.48,orange);vents(s*.81,1.14,-1.48,1);badge(s*.82,1.01,-.96,s);stencil(s*.824,1.04,-.65,.043,'02',s>0)}cyl([0,.53,0],[0,1.03,0],.34,.34,frame,8)}),
-bake(()=>{box(0,.69,-.06,1.73,.31,3.49,dark);box(0,1.07,1.12,1.92,.5,1.02,sage);cab(0,1.30,1.10,1.59,.83,.93,sage);box(0,.76,1.77,2.06,.22,.22,metal);box(0,1.11,1.655,.84,.28,.07,frame);lampPair(.77,1.18,1.656);for(let s of [-1,1]){box(s*.96,.98,1.22,.45,.14,1.26,sage);box(s*1.02,.76,.61,.27,.12,.52,metal);badge(s*.98,1.16,1.02,s)}exhaust(1.08,1.14,.76,.94)}),
-bake(()=>{for(let s of [-1,1])track(s*.79,0,2.58);box(0,.89,0,1.58,.27,1.74,metal);cyl([0,1.00,0],[0,1.19,0],.73,.7,dark,12)})];
+bake(()=>{for(let s of [-1,1])track(s*.80,-.10);box(0,.78,-.06,.976,.37,2.42,amber);box(0,1.011,-.06,1.50,.184,2.42,amber);reflectors(.881,-1.282,1.36);prism(0,1.37,[[-.35,1.06],[1.23,1.06],[1.14,1.53],[.83,1.67],[-.35,1.67]],yellow);cab(0,1.13,-.65,1.17,.95,.90,amber);exhaust(-.38,1.63,.42,.48);box(0,1.34,1.19,1.06,.34,.08,frame);for(let k=0;k<7;k++)box(-.42+k*.14,1.34,1.24,.04,.28,.05,metal);for(let s of [-1,1]){vents(s*.699,1.43,.05,1);badge(s*.758,1.01,-.85,s);stencil(s*.759,1.03,-.42,.041,'01',s>0)}lampPair(.62,1.55,.99)}),
+bake(()=>{box(0,.75,-.829,1.265,.50,1.272,orange);box(0,.98,-1.647,1.26,.40,.12,frame);for(let k=0;k<7;k++)box(-.51+k*.17,1.02,-1.722,.075,.24,.035,metal);for(let s of [-1,1]){box(s*.61,.85,-1.65,.15,.11,.028,'#cb6847',5);box(s*.79,1.555,-1.29,.19,.08,.22,bright)}prism(0,1.275,[[-1.62,.88],[-.90,.90],[-.67,1.35],[-1.52,1.43]],orange);cab(0,1.12,-.503,1.19,1.04,.932,orange);exhaust(.56,1.33,-1.17,.56);for(let s of [-1,1]){box(s*.90,1.485,-.97,.625,.117,1.395,orange);vents(s*.638,1.14,-1.48,1);badge(s*1.216,1.475,-.96,s);stencil(s*1.218,1.50,-.645,.037,'02',s>0)}cyl([0,.53,0],[0,1.03,0],.34,.34,frame,8)}),
+bake(()=>{
+  // Box rails keep the jack's entire sweep open between the frame members.
+  for (const s of [-1,1]) box(s*.433,.657,-.063,.158,.297,3.431,dark);
+  for (const z of [-1.59,-1.16,.374,1.42]) box(0,.633,z,.985,.16,.125,frame);
+  box(0,.801,1.112,.985,.341,1.011,sage);
+  box(0,1.183,1.133,1.92,.307,1.005,sage);
+  cab(0,1.30,1.12,1.59,.83,.93,sage);
+  box(0,.76,1.987,2.06,.22,.217,metal);
+  for (const s of [-1,1]) box(s*.398,.743,1.789,.185,.102,.248,dark);
+  box(0,1.11,1.655,.84,.28,.07,frame);
+  lampPair(.77,1.18,1.656);
+  for(const s of [-1,1]){
+    box(s*.96,1.065,1.21,.58,.102,1.18,sage);
+    box(s*.96,.754,.519,.342,.107,.286,metal);
+    badge(s*.98,1.202,1.02,s)
+  }
+  exhaust(1.08,1.14,.76,.94)
+}),
+bake(()=>{for(let s of [-1,1])track(s*.79,0);box(0,.756,0,.977,.427,1.74,metal);box(0,.967,0,1.58,.103,1.74,metal);cyl([0,1.00,0],[0,1.19,0],.73,.7,dark,12)})];
 const blade=bake(()=>{
   // The curved profile is concave. These triangles tile each end without overlap.
   prism(0,2.88,[[-.25,-.36],[.21,-.40],[.01,-.21],[-.08,.28],[.01,.46],[-.18,.48],[-.29,.27]],'#ab8b55',1,
@@ -1932,46 +2039,64 @@ const blade=bake(()=>{
   box(0,.43,-.12,2.84,.09,.13,'#c3a05b');
   for(let s of [-1,1]){
     prism(s*1.40,.13,[[-.25,-.36],[.24,-.38],[-.025,.46],[-.21,.47]],amber);
-    box(s*.94,.24,-.23,.19,.32,.13,amber);
+    box(s*1.305,.28,-.265,.167,.242,.164,amber);
     box(s*1.28,-.05,-.24,.20,.20,.13,amber);
   }
   for(let k=-3;k<=3;k++)bolt(k*.39,-.32,.21);
 });
 const dozerMounts=bake(()=>{
   for(let s of [-1,1]){
-    box(s*1.15,.58,-.48,.46,.38,.29,amber);
-    box(s*.73,1.52,1.16,.20,.20,.25,amber);
+    box(s*1.17,.60,-.38,.44,.31,.30,amber);
+    box(s*.995,1.47,.26,.645,.145,.17,amber);
+    prism(s*1.293,.114,[[.141,1.124],[.36,1.126],[.36,1.535],[.175,1.576]],amber);
+    box(s*.985,1.107,.26,.695,.095,.226,amber);
   }
 });
 const loaderFront=bake(()=>{
  for(let s of [-1,1]){
-  box(s*.91,1.53,.91,.56,.11,1.36,orange);
-  prism(s*.46,.18,[[.20,.91],[.63,.93],[.66,1.31],[.48,1.55],[.25,1.48]],orange);
-  cyl([s*.33,1.41,.46],[s*.58,1.41,.46],.167,.167,dark,12)
+  box(s*.91,1.53,.949,.56,.095,1.29,orange);
+  prism(s*.608,.083,[[.37,.60],[.67,.60],[.66,1.31],[.48,1.55],[.337,1.41]],orange);
+  cyl([s*.33,1.41,.46],[s*.662,1.41,.46],.135,.135,dark,12);
+  box(s*.274,.718,.417,.16,.37,.164,metal);
  }
- box(0,.83,.67,1.32,.51,1.41,orange);
- box(0,.57,.95,1.24,.12,.25,frame);
- lampPair(.68,1.39,1.13)
+ box(0,.548,.869,1.28,.24,.893,orange);
+ cyl([0,.55,0],[0,.55,.579],.129,.167,frame,8);
+ box(0,.57,.95,1.36,.112,.25,frame);
+ lampPair(.77,1.661,1.22);
 });
+// A rigid crosshead carries the fork around the bucket sides. The
+// end bearings now sit on the actual curl axis at loaderPin.
 const liftArm=bake(()=>{
  for(let s of [-1,1]){
-  prism(s*.45,.17,[[-.11,-.115],[.78,-.005],[1.69,-.16],[2.20,-.245],[2.34,-.18],[2.34,-.05],[1.76,.07],[.80,.24],[-.09,.135]],orange);
-  prism(s*.538,.025,[[.18,.05],[.85,.137],[1.79,-.007],[1.80,-.074],[.84,.056]],'#b96439');
-  for(let [y,z,r] of [[0,0,.127],[-.11,2.22,.126],[.12,1.39,.089]]){
+  prism(s*.45,.17,[[-.11,-.115],[.79,-.07],[1.468,-.07],[1.48,.126],[.77,.236],[-.085,.136]],orange);
+  prism(s*.54,.022,[[.12,.038],[.82,.13],[1.36,.05],[1.368,-.023],[.824,.038]],'#b96439');
+  for(let [y,z,r] of [[0,0,.127],[loaderLiftEye[1],loaderLiftEye[2],.079]]){
    cyl([s*.51,y,z],[s*.574,y,z],r,r,frame,10);
-   cyl([s*.574,y,z],[s*.599,y,z],r*.49,r*.49,bright,9)
+   cyl([s*.574,y,z],[s*.599,y,z],r*.49,r*.49,bright,9);
   }
+  const [_,y,z]=loaderPin;
+  box(s*.91,.029,1.433,1.018,.156,.142,orange);
+  prism(s*forkX,.109,[[1.371,-.046],[z-.065,y-.106],[z+.065,y-.090],
+    [z+.109,y+.028],[z+.03,y+.112],[1.46,.111],[1.37,.095]],orange);
+  prism(s*forkX,.097,[[1.324,.363],[1.365,.04],[1.58,.03],[1.49,.374]],orange);
+  cyl([s*.28,loaderLiftEye[1],loaderLiftEye[2]],[s*.47,loaderLiftEye[1],loaderLiftEye[2]],.064,.064,metal,9);
  }
- box(0,.13,1.10,.91,.14,.18,frame);
- box(0,.21,1.42,.91,.14,.20,orange)
+ cyl([-1.435,.31,1.42],[1.435,.31,1.42],.061,.061,frame,10);
+ cyl([-.51,.29,.30],[.51,.29,.30],.069,.069,frame,10);
+ for (const s of [-1,1]) box(s*.44,.222,.30,.15,.223,.143,orange);
 });
+// The center ram turns the shaft. Both outboard cranks and their
+// dogbones remain clear of the bucket liner through the whole curl.
 const loaderRocker=bake(()=>{
  const z=loaderRockerLength,y=loaderRockerApex*Math.sin(loaderRockerThrow),peak=loaderRockerApex*Math.cos(loaderRockerThrow);
- prism(0,.152,[[-.075,-.065],[z+.053,-.065],[z+.065,.058],[peak+.079,y+.07],[peak-.018,y+.073],[-.087,.022]],orange);
- for(let [py,pz,r] of [[0,0,.108],[0,z,.083],[y,peak,.076]])cyl([-.098,py,pz],[.098,py,pz],r,r,dark,10)
+ prism(0,.126,[[-.074,-.061],[.079,-.032],[peak+.074,y],[peak+.04,y+.060],[peak-.07,y+.047]],orange);
+ cyl([-.104,y,peak],[.104,y,peak],.067,.067,frame,9);
+ for(const s of [-1,1]){
+  prism(s*rockerX,.067,[[-.075,-.065],[z+.053,-.065],[z+.065,.058],[-.052,.100]],orange);
+  cyl([s*1.25,0,0],[s*1.328,0,0],.087,.087,dark,10);
+  cyl([s*1.189,0,z],[s*1.321,0,z],.063,.063,metal,9);
+ }
 });
-function scoop(size,col){prism(0,size,[[-.29,.42],[-.20,-.11],[.08,-.32],[.62,-.29],[.65,-.21],[.13,-.21],[-.08,-.04],[-.15,.40]],col);for(let s of [-1,1])prism(s*size*.47,size*.07,[[-.29,.42],[-.19,-.21],[.63,-.29],[.14,.09]],col);for(let i=0;i<5;i++)box(-size*.4+size*.2*i,-.29,.66,.12,.085,.22,bright)}
-
 // Separate inner and outer skins leave the front and top of the scoop open.
 const bucket=bake(()=>{
  const outer=[[-.43,.46],[-.39,.07],[-.29,-.20],[-.10,-.34],[.24,-.38],[.88,-.34],[1.06,-.30]];
@@ -1987,12 +2112,13 @@ const bucket=bake(()=>{
   const cheek=[...outer,[.91,-.19],[.52,.066],[-.27,.49]];
   prism(s*(edge-.041),.082,cheek,'#87806b');
   prism(s*(edge-.004),.027,[[-.37,.40],[-.26,-.15],[-.09,-.29],[.67,-.285],[.47,-.20],[-.01,-.19],[-.13,-.09],[-.28,.43]],'#6d695c');
-  box(s*.45,-.10,-.265,.19,.21,.11,frame);
-  cyl([s*.32,-.11,0],[s*.57,-.11,0],.103,.103,metal,12);
-  prism(s*.45,.12,[[-.33,.13],[-.28,-.23],[.045,-.18],[.09,-.09],[.009,.02]],'#747065')
+  // Turn on the co-axial bearings outside the mouth, leaving the liner open.
+  const y=loaderDogEye[1], z=loaderDogEye[2];
+  prism(s*1.181,.044,[[-.36,.315],[-.32,.107],[-.079,-.099],[.075,-.057],[.043,.063],[-.222,.276]],frame);
+  cyl([s*1.148,0,0],[s*1.435,0,0],.087,.087,metal,10);
+  cyl([s*1.435,0,0],[s*1.457,0,0],.048,.048,bright,9);
+  cyl([s*1.161,y,z],[s*1.259,y,z],.06,.06,metal,10);
  }
- prism(0,.21,[[-.43,.13],[-.30,.10],[-.17,.17],[-.16,.24],[-.28,.31],[-.41,.31]],'#6d6a5c');
- cyl([-.14,loaderDogEye[1],loaderDogEye[2]],[.14,loaderDogEye[1],loaderDogEye[2]],.087,.087,frame,10);
  prism(0,2*edge,[[.86,-.272],[.87,-.325],[loaderEdge[2],loaderEdge[1]],[1.01,-.278]],bright);
  for(let i=-4;i<=4;i++)box(i*.235,-.267,.937,.07,.027,.067,'#776e60');
  box(0,.458,-.396,2*edge,.064,.12,'#bfb397')
@@ -2007,9 +2133,10 @@ const truckBedMesh=bake(()=>{
     stencil(s*1.052,.48,.32,.049,'03',s>0);
     for(let j=0;j<4;j++)box(s*1.055,.44,.15+j*.55,.08,.78,.09,'#748966');
     box(s*.98,.81,-.16,.15,.18,.24,metal);
-    box(s*.75,.12,-.16,.24,.12,.06,'#ba6048',5);
+    box(s*.75,.12,-.141,.24,.12,.046,'#ba6048',5);
     box(s*.62,-.055,.94,.16,.12,1.94,'#65765d');
   }
+  for (const s of [-1,1]) box(s*.148,-.107,1.58,.054,.218,.236,metal);
   box(0,.53,2.00,2.03,1.01,.15,sage);
   box(0,1.03,2.00,2.11,.08,.19,'#aeb995');
   box(0,.165,.98,1.78,.018,2.09,'#7b866d');
@@ -2027,8 +2154,9 @@ const tailgate=bake(()=>{
 });
 const truckFrameMounts=bake(()=>{
   for(let s of [-1,1]){
-    box(s*.78,.86,-1.54,.22,.27,.27,frame);
-    box(s*.13,.658,-.72,.07,.22,.23,metal);
+    box(s*.504,.856,-1.54,.161,.308,.204,frame);
+    box(s*.145,.641,-.94,.065,.245,.211,metal);
+    box(s*.286,.577,-.94,.314,.112,.138,frame);
   }
 });
 const truckHinges=bake(()=>{
@@ -2039,34 +2167,54 @@ const truckHinges=bake(()=>{
 });
 const fillProfile=[[.03,0],[2.10,0],[1.85,.38],[1.23,.71],[.67,.52]];
 const fillMesh=bake(()=>prism(0,1.72,fillProfile,'#ceaa6f',7));
-const house=bake(()=>{prism(0,1.95,[[-1.39,.02],[.87,.02],[.91,.49],[-.78,.59],[-1.34,.43]],yellow);cab(-.46,.46,.05,.92,.98,1.24,yellow);box(.51,.64,-.55,.83,.44,1.27,amber);for(let j=0;j<6;j++)box(.51,.87,-1+j*.14,.55,.036,.062,dark);for(let s of [-1,1]){badge(s*.99,.31,-.78,s);stencil(s*.991,.31,-.41,.048,'04',s>0);rails(s*.85,.53,-.76,.76)}exhaust(.69,.8,-.77,.37);lampPair(.68,.42,.88)});
+// Leave a well in the slewing platform for the boom heel. The two
+// cheeks support the pivot and the rear tank stays behind that arc.
+const house=bake(()=>{
+  prism(0,1.95,[[-1.39,.02],[.905,.02],[.905,.146],[.19,.146],[.19,.516],[-.78,.59],[-1.34,.43]],yellow,1,
+   [[0,1,2],[0,2,3],[0,3,6],[3,4,5],[3,5,6]]);
+  box(-.426,.31,.538,1.097,.355,.702,yellow);
+  box(.929,.31,.538,.092,.355,.702,yellow);
+  cab(-.46,.46,.05,.92,.98,1.24,yellow);
+  box(.51,.64,-.55,.83,.44,1.27,amber);
+  for(let j=0;j<6;j++)box(.51,.87,-1+j*.14,.55,.036,.062,dark);
+  for(let s of [-1,1]){badge(s*.99,.31,-.78,s);stencil(s*.991,.31,-.41,.048,'04',s>0);rails(s*.85,.53,-.76,.76)}
+  exhaust(.69,.8,-.77,.37);
+  local(pose(-.458,0,0),()=>lampPair(.252,.342,.88));
+});
 const boom=bake(()=>{
-  prism(0,.35,[[-.085,-.075],[.52,-.075],[1.32,-.107],[1.58,-.085],[1.59,.105],[1.50,.13],[.85,.21],[.42,.23],[-.08,.10]],yellow);
+  prism(0,.326,[[-.085,-.075],[.52,-.075],[1.19,-.097],[1.366,-.085],[1.366,.11],[.88,.25],[.44,.245],[-.08,.10]],yellow);
   for(let s of [-1,1]){
-    box(s*.17,.068,.72,.022,.12,.63,'#b47e36');
-    prism(s*.159,.064,[[1.49,-.075],[1.77,-.087],[1.833,-.039],[1.833,.045],[1.78,.091],[1.49,.114]],amber);
+    prism(s*.167,.023,[[.242,.016],[.80,.075],[1.376,.012],[1.361,.081],[.78,.168],[.239,.093]],'#b47e36');
+    prism(s*.169,.066,[[1.266,-.075],[1.77,-.087],[1.833,-.039],[1.833,.045],[1.78,.091],[1.266,.131]],amber);
   }
 });
 const stick=bake(()=>{
-  prism(0,.24,[[-.075,-.073],[.49,-.09],[1.42,-.067],[1.46,.033],[1.36,.079],[.54,.14],[-.05,.096]],amber);
-  box(.12,.021,.73,.025,.095,.71,'#b57538');
+  // Tail lever operates inside the fork. The clevis on top drives the wrist.
+  prism(0,.216,[[-.31,-.005],[-.25,-.022],[.49,-.09],[1.4,-.060],[1.44,.033],
+    [1.36,.067],[.54,.119],[-.253,.12],[-.31,.091]],amber);
+  for(const side of [-1,1]){
+    box(side*.110,.018,.75,.019,.085,.685,'#b57538');
+    prism(side*.065,.041,[[.182,.103],[.342,.099],[.369,.241],[.26,.262]],yellow);
+  }
 });
 const boomSaddle=bake(()=>{
-  box(.42,.43,.51,.55,.24,.36,amber);
-  for(let s of [-1,1])box(.42+s*.23,.55,.47,.11,.22,.30,'#b37f38');
+  for(const s of [-1,1])
+    prism(.42+s*.206,.072,[[.26,.138],[.68,.138],[.57,.552],[.46,.627],[.317,.51]],amber);
+  box(.783,.521,.647,.117,.252,.16,amber);
 });
 const digBucket=bake(()=>{
-  const outer=[[.025,.32],[.025,-.055],[.13,-.30],[.62,-.29]];
-  const inner=[[.098,.32],[.098,-.033],[.172,-.222],[.62,-.229]];
+  const outer=[[.067,.32],[.067,-.055],[.13,-.30],[.62,-.29]];
+  const inner=[[.129,.32],[.129,-.033],[.172,-.222],[.62,-.229]];
   for(let i=0;i<outer.length-1;i++)prism(0,.81,[outer[i],outer[i+1],inner[i+1],inner[i]],i===2?'#77715f':'#655f4e');
   for(let s of [-1,1]){
-    prism(s*.402,.075,[[.025,.32],[.025,-.055],[.13,-.30],[.62,-.29],[.58,-.224],[.26,.236]],'#696451');
+    prism(s*.402,.075,[[.067,.32],[.067,-.055],[.13,-.30],[.62,-.29],[.58,-.224],[.26,.236]],'#696451');
+    prism(s*.087,.05,[[-.132,.225],[-.052,.165],[.088,.152],[.088,.303],[-.083,.31]],amber);
     prism(s*.18,.083,[[-.076,-.073],[.03,-.083],[.18,.022],[.18,.16],[.03,.096],[-.061,.067]],metal);
     prism(s*.23,.052,[[.039,-.085],[.126,-.313],[.46,-.307],[.46,-.281],[.154,-.269],[.095,-.079]],dark);
   }
   for(let i=-2;i<=2;i++){
-    box(i*.151,-.258,.584,.097,.079,.115,dark);
-    prism(i*.151,.078,[[.57,-.305],[.713,-.291],[.756,-.249],[.613,-.224],[.57,-.256]],bright);
+    box(i*.151,-.258,.524,.097,.079,.115,dark);
+    prism(i*.151,.078,[[.505,-.298],[.62,-.29],[.62,-.253],[.535,-.226],[.505,-.256]],bright);
   }
 });
 const whipPart=bake(()=>{cyl([0,0,0],[0,.65,0],.034,.023,dark,5)}),whipTip=bake(()=>{cyl([0,0,0],[0,.53,0],.026,.017,metal,5);box(0,.52,0,.085,.085,.085,'#eeb351')});
@@ -2076,9 +2224,7 @@ const pistonSeal=bake(()=>cyl([0,0,0],[0,0,1],1,1,metal,10));
 const jointPin=bake(()=>cyl([-1,0,0],[1,0,0],1,1,metal,10));
 const pinCap=bake(()=>cyl([-1,0,0],[1,0,0],1,1,bright,9));
 const pushBeam=bake(()=>box(0,0,.5,1,1,1,'#bc903f'));
-function loaderCylinder(parent,from,to,barrel,place){
- hydraulic(place,pt(parent,from),pt(parent,to),.116,barrel)
-}
+
 function scaled(x,y,z){let m=I.slice();m[0]=x;m[5]=y;m[10]=z;return m}
 function between(a,b){let d=sub(b,a),l=Math.hypot(...d);return matmul(pose(...a,Math.atan2(d[0],d[2]),-Math.asin(d[1]/l)),scaled(1,1,l))}
 function linkBar(place,g,a,b,width,height){
@@ -2092,59 +2238,68 @@ function linkagePin(place,owner,p,width,radius){
   }
 }
 function hydraulic(place,a,b,radius,bodyLength){
-  const d=sub(b,a),direction=unit(d),length=Math.hypot(...d);
-  const stop=Math.min(bodyLength,length*.87);
-  const collar=add(a,mul(direction,stop));
+  // The sleeve and gland are rigid, with a polished rod sliding into them.
+  const direction=unit(sub(b,a));
+  const collar=add(a,mul(direction,bodyLength));
   const seat=add(collar,mul(direction,-.045));
-  linkBar(place,pistonRod,seat,b,radius*.48,radius*.48);
+  linkBar(place,pistonRod,collar,b,radius*.48,radius*.48);
   linkBar(place,pistonBarrel,a,seat,radius,radius);
   linkBar(place,pistonSeal,seat,collar,radius*1.11,radius*1.11);
 }
-function dozerLinkage(place,m,tool){
-  for(let s of [-1,1]){
-    let pushA=[s*1.34,.58,-.48],pushB=[s*1.28,-.05,-.25];
-    let liftA=[s*.81,1.52,1.18],liftB=[s*.94,.24,-.25];
-    linkBar(place,pushBeam,pt(m,pushA),pt(tool,pushB),.14,.18);
-    hydraulic(place,pt(m,liftA),pt(tool,liftB),.082,.32);
-    linkagePin(place,m,pushA,.12,.095);
-    linkagePin(place,tool,pushB,.118,.09);
-    linkagePin(place,m,liftA,.09,.082);
-    linkagePin(place,tool,liftB,.107,.075);
+function dozerLinkage(place,m,rig){
+  for(const s of [-1,1]){
+    const [a,k,b]=bladeJoints(rig.localTool,s);
+    const foot=mirror(liftFoot,s),eye=mirror(liftEye,s);
+    linkBar(place,pushBeam,pt(m,a),pt(m,k),.141,.17);
+    linkBar(place,pushBeam,pt(m,k),pt(m,b),.128,.151);
+    hydraulic(place,pt(m,foot),pt(rig.tool,eye),.072,1.001);
+    linkagePin(place,m,a,.097,.081);
+    linkagePin(place,m,k,.10,.083);
+    linkagePin(place,m,b,.099,.086);
+    linkagePin(place,m,foot,.078,.074);
+    linkagePin(place,rig.tool,eye,.087,.076);
   }
 }
+const boomFoot=[.783,.618,.647],boomEye=[.363,.068,.985];
+const stickFoot=[.262,.25,.57],stickEye=[.262,.055,-.24];
+const curlFoot=[0,.228,.30],curlEye=[0,.25,-.065];
 function excavatorLinkage(place,rig){
   const {base,arm,stick,tool}=rig;
   place(boomSaddle,base);
-  linkagePin(place,arm,[0,0,0],.30,.106);
+  linkagePin(place,arm,[0,0,0],.268,.106);
   linkagePin(place,stick,[0,0,0],.211,.093);
-  linkagePin(place,tool,[0,0,0],.242,.083);
-  const liftA=[.72,.46,.73],liftB=[.30,.11,.88],stickA=[.255,.14,1.0],stickB=[.255,.058,.63];
-  hydraulic(place,pt(base,liftA),pt(arm,liftB),.079,.40);
-  hydraulic(place,pt(arm,stickA),pt(stick,stickB),.062,.38);
-  linkagePin(place,base,liftA,.06,.086);
-  linkagePin(place,arm,liftB,.117,.072);
-  linkagePin(place,arm,stickA,.086,.071);
-  linkagePin(place,stick,stickB,.145,.062);
+  linkagePin(place,tool,[0,0,0],.242,.074);
+  hydraulic(place,pt(base,boomFoot),pt(arm,boomEye),.067,.54);
+  hydraulic(place,pt(arm,stickFoot),pt(stick,stickEye),.054,.799);
+  hydraulic(place,pt(stick,curlFoot),pt(tool,curlEye),.049,.81);
+  linkagePin(place,base,boomFoot,.074,.075);
+  linkagePin(place,arm,boomEye,.228,.064);
+  linkagePin(place,arm,stickFoot,.129,.063);
+  linkagePin(place,stick,stickEye,.168,.063);
+  linkagePin(place,stick,curlFoot,.091,.053);
+  linkagePin(place,tool,curlEye,.137,.058);
 }
 const sceneItems=[];
 function modelParts(){sceneItems.length=0;function place(g,m){sceneItems.push([g,m])}function join(m,...p){return matmul(m,pose(...p))}
  for(let v of vehicles){let m=pose(v.x,v.y+.045,v.z,v.yaw,v.pitch,v.roll);place(chassis[v.type],m);let ant=m,l=v.lift,cu=v.curl,rig=toolJoints(v,m);
  function tires(parent,width,axles,radius,steer=false){for(let side of [-1,1])for(let z of axles){let x=width*side,p=pt(parent,[x,0,z]);
- let settle=clamp(sample(h,p[0],p[2])-p[1],-.18,.14);let hub=join(parent,x,radius+settle,z,steer?-v.turn*.34:0,v.travel/radius);place(wheelSets[radius+','+side],hub)}}
- if(v.type===1){tires(m,.90,[-.93],.61);tires(rig.base,.92,[.97],.62)}if(v.type===2){tires(m,.96,[-1.22,-.27],.51);tires(m,.96,[1.25],.51,true)}
- if(v.type===0){place(blade,rig.tool);place(dozerMounts,m);dozerLinkage(place,m,rig.tool);ant=join(m,-.56,2.16,-.94)}
+ const settle=clamp(sample(h,p[0],p[2])-p[1],-.1,v.type===2?.038:.10);
+ const hub=join(parent,x,radius+settle,z,steer?-v.turn*.34:0,wheelTravel(v,x)/radius);
+ place(wheelSets[radius+','+side],hub)}}
+ if(v.type===1){tires(m,.90,[-.93],.61);tires(rig.base,.92,[.97],.62)}
+ if(v.type===2){tires(m,.96,[-1.22,-.27],rearRadius);tires(m,.96,[1.25],frontRadius,true)}
+ if(v.type===0||v.type===3)runningTracks(place,v,m);
+ if(v.type===0){place(blade,rig.tool);place(dozerMounts,m);dozerLinkage(place,m,rig);ant=join(m,-.56,2.16,-.94)}
  if(v.type===1){
   place(loaderFront,rig.base);place(liftArm,rig.arm);place(bucket,rig.tool);
-  const rel=matmul(pose(...loaderRoot),pose(0,0,0,0,.49-l*1.37));
-  for(let s of [-1,1]){
-   const a=[s*loaderLiftBase[0],...loaderLiftBase.slice(1)];
-   const b=pt(rel,[s*loaderLiftEye[0],...loaderLiftEye.slice(1)]);
-   loaderCylinder(rig.base,a,b,.76,place)
-  }
   const link=loaderLinkage(rig.localTool);
   place(loaderRocker,matmul(rig.arm,link.rocker));
-  linkBar(place,pistonRod,pt(rig.arm,link.dog),pt(rig.arm,link.eye),.082,.082);
-  loaderCylinder(rig.arm,loaderCurlBase,link.piston,.70,place);
+  for (const s of [-1,1]) {
+   hydraulic(place,pt(rig.base,mirror(loaderLiftBase,s)),pt(rig.arm,mirror(loaderLiftEye,s)),.079,1.01);
+   const x=s*dogX;
+   linkBar(place,pistonRod,pt(rig.arm,[x,link.dog[1],link.dog[2]]),pt(rig.arm,[x,link.eye[1],link.eye[2]]),.042,.042);
+  }
+  hydraulic(place,pt(rig.arm,loaderCurlBase),pt(rig.arm,link.piston),.076,.86);
   if(v.payload>.02){
    let fill=Math.min(1,v.payload/v.capacity),width=.64+.36*Math.sqrt(fill),depth=.48+.52*Math.sqrt(fill);
    local(matmul(join(rig.tool,0,-.249,.17*(1-depth)),scaled(width,fill,depth)),()=>prism(0,2.03,loaderFillProfile,cargoInk(v),7))
@@ -2159,11 +2314,10 @@ function modelParts(){sceneItems.length=0;function place(g,m){sceneItems.push([g
    place(tailgate,join(hinge,0,0,0,0,Math.max(0,l-.16)*1.54));
    if(v.bedPile?.length)grainBed(v,b);
    else if(v.payload>.15)place(fillMesh,matmul(join(b,0,.17,.014),scaled(1,Math.min(1.1,v.payload/v.capacity*1.5),.93)));
-   const ramBase=[0,.61,-.72],ramHead=[0,-.04,1.56];
-   hydraulic(place,pt(m,ramBase),pt(b,ramHead),.122,.62);
-   linkagePin(place,m,ramBase,.17,.095);
-   linkagePin(place,b,ramHead,.19,.092);
-   linkagePin(place,b,[0,0,0],.88,.065);
+   hydraulic(place,pt(m,truckFoot),pt(b,truckEye),.096,.879);
+   linkagePin(place,m,truckFoot,.17,.083);
+   linkagePin(place,b,truckEye,.19,.078);
+   linkagePin(place,b,[0,0,0],.624,.065);
    ant=join(m,-.78,2.16,.83)
  }
  if(v.type===3){let base=rig.base;place(house,base);place(boom,rig.arm);place(stick,rig.stick);let d=rig.tool;place(digBucket,d);excavatorLinkage(place,rig);if(v.payload>.22)local(matmul(join(d,0,-.22,.10),scaled(.36,.39*v.payload/v.capacity,.22)),()=>prism(0,1.72,fillProfile,cargoInk(v),7));ant=join(base,-.87,1.56,-.45)}
