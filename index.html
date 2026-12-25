@@ -260,17 +260,198 @@
         font-weight: 700;
         letter-spacing: 1px;
       }
+      #start.quiet {
+        background: transparent;
+        border-color: #8b7a55;
+        color: #4b4230;
+        margin-top: 7px;
+      }
+      #first {
+        background: #353a2e;
+        border: 1px solid #272b22;
+        color: #ffdc92;
+        padding: 9px 12px;
+        font-weight: 700;
+        letter-spacing: 1px;
+      }
+      #welcome button {
+        display: block;
+        width: 100%;
+        text-align: left;
+      }
+      /* An index card, taped to the frame of the sandbox. */
       #objective {
         position: absolute;
-        bottom: 12px;
-        left: 12px;
-        max-width: min(480px, 65%);
-        background: #242b22ec;
-        padding: 8px 11px;
+        top: 58px;
+        left: 14px;
+        width: 262px;
+        pointer-events: none;
+        background: #f3e6c0 repeating-linear-gradient(transparent 0 17px, #a9b3a03d 17px 18px);
+        color: #302c23;
+        border: 2px solid #36362a;
+        box-shadow: 3px 4px 0 #292a2188;
+        padding: 13px 13px 10px;
         font-size: 11px;
-        color: #f3ddad;
-        line-height: 1.5;
-        border-left: 3px solid #e8b650;
+        line-height: 1.45;
+      }
+      #objective:before {
+        content: "";
+        position: absolute;
+        top: -9px;
+        left: 50%;
+        width: 74px;
+        height: 16px;
+        margin-left: -37px;
+        background: #d9c48ae0;
+        transform: rotate(-2deg);
+      }
+      .cardtop {
+        display: flex;
+        justify-content: space-between;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        color: #75623d;
+      }
+      #jobname {
+        font:
+          700 14px/1.15 Silkscreen,
+          var(--mono);
+        letter-spacing: -0.5px;
+        margin: 4px 0 7px;
+      }
+      #steps {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      #steps li {
+        position: relative;
+        padding: 1px 0 1px 19px;
+        color: #7c6f54;
+      }
+      #steps li:before {
+        content: "";
+        position: absolute;
+        left: 1px;
+        top: 4px;
+        width: 8px;
+        height: 8px;
+        border: 1.5px solid #8b7a55;
+      }
+      #steps li.done {
+        color: #5b7350;
+      }
+      #steps li.done:before {
+        background: #5f8a55;
+        border-color: #3f6238;
+      }
+      #steps li.now {
+        color: #251f14;
+        font-weight: 700;
+      }
+      #steps li.now:before {
+        border-color: #b5561f;
+        background: #f0b64b;
+      }
+      #stepbar {
+        height: 7px;
+        margin: 7px 0 6px;
+        border: 1.5px solid #4a4231;
+        background: #d9c999;
+      }
+      #stepbar i {
+        display: block;
+        height: 100%;
+        width: 0;
+        background: #cf7b2e;
+      }
+      #prompt kbd {
+        display: inline-block;
+        min-width: 17px;
+        padding: 0 4px;
+        text-align: center;
+        font: 700 10px/15px var(--mono);
+        color: #f7e6bb;
+        background: #3b4034;
+        border-bottom: 2px solid #1c1f19;
+        border-radius: 3px;
+      }
+      #coach {
+        margin-top: 6px;
+        padding: 4px 7px;
+        background: #b5561f;
+        color: #fff3d8;
+        font-weight: 600;
+      }
+      #extra {
+        margin-top: 7px;
+        font-size: 10px;
+        color: #75623d;
+      }
+      #done {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: min(344px, calc(100% - 20px));
+        max-height: calc(100% - 12px);
+        overflow: auto;
+        transform: translate(-50%, -50%);
+        background: #f3e6c0;
+        color: #302c23;
+        border: 2px solid #36362a;
+        box-shadow: 5px 6px 0 #292a21a8;
+        padding: 17px 18px 16px;
+        font-size: 12px;
+        line-height: 1.45;
+        text-align: center;
+      }
+      #done h2 {
+        font:
+          700 20px/1.1 Silkscreen,
+          var(--mono);
+        margin: 3px 0 5px;
+        letter-spacing: -1px;
+      }
+      #done p {
+        margin: 0 0 11px;
+      }
+      #caps {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        margin-bottom: 13px;
+      }
+      #caps div {
+        flex: 1;
+        font-size: 10px;
+        line-height: 1.3;
+      }
+      #caps svg {
+        display: block;
+        width: 52px;
+        height: 52px;
+        margin: 0 auto 4px;
+      }
+      #caps .miss {
+        color: #8b7a55;
+      }
+      #donebuttons {
+        display: flex;
+        gap: 7px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+      #donebuttons button {
+        background: transparent;
+        border-color: #8b7a55;
+        color: #4b4230;
+        min-height: 36px;
+      }
+      #donebuttons button:first-child {
+        flex-basis: 100%;
+        background: #353a2e;
+        color: #ffdc92;
       }
       #deck {
         flex-shrink: 0;
@@ -500,9 +681,6 @@
         .toptools button {
           min-height: 39px;
         }
-        #app.playing #objective {
-          bottom: 112px;
-        }
         #app.playing #deckbar {
           height: 22px;
         }
@@ -580,11 +758,38 @@
           bottom: 12px;
           width: 178px;
         }
-        #objective {
-          font-size: 9px;
-        }
         .small {
           font-size: 8px;
+        }
+      }
+      /* Little screens keep only the step in hand. */
+      @media (max-width: 700px), (max-height: 620px) {
+        #objective {
+          top: 46px;
+          left: 7px;
+          width: min(250px, calc(100% - 14px));
+          padding: 8px 9px 7px;
+          font-size: 10px;
+        }
+        #objective:before,
+        #jobname,
+        #extra,
+        #steps li:not(.now) {
+          display: none;
+        }
+        #stepbar {
+          margin: 4px 0;
+          height: 6px;
+        }
+        #caps svg {
+          width: 38px;
+          height: 38px;
+        }
+        #done {
+          padding: 11px 12px;
+        }
+        #done h2 {
+          font-size: 16px;
         }
       }
       @media (max-height: 530px) and (min-width: 576px) {
@@ -648,9 +853,7 @@
         <div class="toptools">
           <span class="live"><i class="led"></i>LINK ONLINE</span
           ><select id="scenario" aria-label="Scenario">
-            <option value="0">Free Play</option>
-            <option value="1">Divert the Creek</option>
-            <option value="2">Coordinated Cut &amp; Fill</option></select
+            <option value="0">Free Play</option></select
           ><button id="audio" aria-pressed="false">Sound off</button
           ><button id="settings" aria-label="Field guide and settings">Guide</button>
         </div>
@@ -671,10 +874,28 @@
             <canvas id="title" width="83" height="14"></canvas
             ><span class="font-title">SANDPIT</span>
           </h1>
-          <p id="intro">Dig channels, build berms, and give the creek a new course.</p>
-          <button id="start">▶ TAKE CONTROL</button>
+          <p id="intro"></p>
+          <button id="first">▶ START JOB 1</button>
+          <button id="start" class="quiet">▶ TAKE CONTROL</button>
         </aside>
-        <div id="objective" hidden></div>
+        <div id="objective" hidden>
+          <div class="cardtop"><span id="jobno"></span><span id="jobclock"></span></div>
+          <div id="jobname"></div>
+          <ol id="steps"></ol>
+          <div id="stepbar"><i></i></div>
+          <div id="prompt"></div>
+          <div id="coach" role="status" hidden></div>
+          <div id="extra"></div>
+        </div>
+        <div id="done" hidden>
+          <div class="cardtop"><span id="donejob"></span><span id="donetime"></span></div>
+          <h2 id="donetitle"></h2>
+          <p id="doneline"></p>
+          <div id="caps"></div>
+          <div id="donebuttons">
+            <button id="nextjob"></button><button id="again">Again</button><button id="stay">Keep digging</button>
+          </div>
+        </div>
         <div id="touchpad">
           <div class="stick left" id="left"><i></i><span>DRIVE</span></div>
           <div class="stick right" id="right"><i></i><span>TOOL</span></div>
@@ -718,12 +939,14 @@
           <dd>1–4, Tab / Space</dd>
           <dt>Feather / recover</dt>
           <dd>F / R</dd>
+          <dt>String line</dt>
+          <dd>G. In Free Play, plant two stakes and the blade holds the string between them.</dd>
           <dt>Orbit view</dt>
           <dd>Right-drag to orbit. Scroll to zoom onto the active rig.</dd>
         </dl>
         <p>
           On a controller, use both sticks. Triggers drive, bumpers switch rigs, A changes view, B
-          recovers, X digs and Y dumps.
+          recovers, X digs and Y dumps. D-pad up works the string line.
         </p>
         <p id="rigguide"></p>
         <p id="soilReadout" class="soilReadout"></p>
@@ -778,12 +1001,7 @@
       }
       const names = ["Bulldozer", "Front Loader", "Dump Truck", "Excavator"],
         toolsLabel = ["BLADE", "BUCKET", "DUMP BED", "BUCKET"],
-        scenarios = ["Free Play", "Divert the Creek", "Coordinated Cut & Fill"],
-        briefs = [
-          "Dig channels, build berms, and give the creek a new course.",
-          "Cut side channels to fill both marked basins. Keep the low camp dry.",
-          "Cut the marked spillway, load the truck, then haul fill to the leaking levee before the lower basin floods.",
-        ];
+        freePlay = "Dig channels, build berms, and give the creek a new course.";
       const desk = $("app"),
         glCanvas = $("world"),
         gl = glCanvas.getContext("webgl2", {
@@ -1092,7 +1310,7 @@
           line.part = 0;
           for (const bead of line.beads) {
             const now = stationHeight(line, bead.x, bead.z), sign = line.kind === "cut" ? 1 : -1;
-            bead.done = (now - bead.y) * sign < 0.07;
+            bead.done = line.kind === "level" ? Math.abs(now - bead.y) < 0.07 : (now - bead.y) * sign < 0.07;
             const span = (bead.start - bead.y) * sign;
             bead.part = bead.done ? 1 : span > 0.07 ? clamp(((bead.start - now) * sign) / span, 0, 1) : 0;
             // Ground that was on grade from the start earns nothing.
@@ -2700,52 +2918,54 @@ function soilSlopeStep(dt) {
       // `rig` is the machine it asks for and `part` runs from 0 to 1.
       const jobs = [
         {
-          mode: 3, title: "The Dog Dug a Hole", rig: 0, par: 60, view: [1, -0.35, 2.5],
+          mode: 3, title: "The Dog Dug a Hole", rig: 0, par: 50, view: [1, -0.35, 2.5],
           brief: "The dog dug a hole in the pit. Push the pile back in and level it off.",
           done: "Hole filled. The dog looks unimpressed.",
-          bonus: "Four pushes or fewer", earned: () => pushes <= 4,
-          win: () => holeFill() > holeGoal,
+          bonus: "Four pushes or fewer", earned: () => pushes <= 4, tally: () => pushes + " so far",
+          win: () => holeFill() > holeGoal && !pushing,
           steps: [
             { say: "Drive up to the pile", key: "drive", rig: 0, at: () => pile, part: () => +(near(0, pile, 2.9) || holeFill() > 0.1) },
             { say: "Lower the blade to the sand", key: "lower", rig: 0, at: () => pile, part: () => clamp((0.3 - rigs[0].lift) / 0.22, 0, 1) },
-            { say: "Push it into the hole", key: "drive", rig: 0, at: () => hole, part: () => holeFill() / 0.2 },
-            { say: "Lift the blade and back up", key: "back", rig: 0, at: () => pile,
+            { say: "Push it into the hole", key: "push", rig: 0, at: () => hole, part: () => holeFill() / 0.2 },
+            { say: "Lift the blade and back up", key: "back", rig: 0, at: () => [-4, hole[1]],
               part: () => +(rigs[0].lift > 0.25 && rigs[0].x > hole[0] + 3.2) || +(holeFill() > holeGoal) },
-            { say: "Line up beside that push and go again", key: "push", rig: 0, at: () => [hole[0], nextLane()], part: () => holeFill() / holeGoal },
+            { say: "Line up beside that push and go again", key: "push", rig: 0, at: () => [hole[0], nextLane()], part: () => holeFill() / holeGoal, last: "That fills it. Lift the blade to finish." },
           ],
         },
         {
-          mode: 4, title: "Duck Pond", rig: 0, par: 75, view: [1, 0.5, 2.3],
+          mode: 4, title: "Duck Pond", rig: 0, par: 50, view: [1, 0.5, 2.3],
           brief: "The duck is sitting in a dry pond. Cut the last bank between the ditch and the creek.",
           done: "The duck is afloat.",
           bonus: "Cut every bead on the string", earned: () => string("DITCH").part > 0.985,
+          tally: () => string("DITCH").done + " of " + string("DITCH").beads.length,
           win: () => floated(basins[0]) >= 1,
           steps: [
             { say: "Drive along the ditch to the bank", key: "drive", rig: 0, at: () => [-5, 3.7], part: () => +(rigs[0].x > -7.4) },
             { say: "Lower the blade. It stops at the string", key: "lower", rig: 0, at: () => [-4.4, 3.7], part: () => clamp((0.42 - rigs[0].lift) / 0.2, 0, 1) },
-            { say: "Cut until the beads turn green", key: "drive", rig: 0, at: () => nextBead("DITCH"), part: () => string("DITCH").part / 0.8 },
+            { say: "Cut until the beads turn green", key: "push", rig: 0, at: () => nextBead("DITCH"), part: () => string("DITCH").part / 0.8 },
             { say: "Let the creek run in", key: "wait", at: () => basins[0], part: () => floated(basins[0]) },
           ],
         },
         {
-          mode: 5, title: "Castle Delivery", rig: 1, par: 150, view: [1, 0.62, 1.9],
+          mode: 5, title: "Castle Delivery", rig: 1, par: 100, view: [1, 0.62, 1.9],
           brief: "Somebody needs sand for a castle. Load the truck, drive over and tip it at the flag.",
           done: "Best sand in the yard.",
           bonus: "Spill less than a tenth", earned: () => delivered > 0.9 * scooped,
+          tally: () => (scooped > 0.1 ? Math.round((1 - received / scooped) * 100) + "% so far" : ""),
           win: () => delivered > 1.6,
           steps: [
             { say: "Fill the loader bucket at the pile", key: "scoop", rig: 1, at: () => stock, part: () => Math.max(received, rigs[1].payload) / 0.45 },
             { say: "Raise it over the truck and tip", key: "dump", rig: 1, at: () => truckBedPoint(), part: () => received / 0.4 },
-            { say: "Two more loads for the truck", key: "scoop", rig: 1, at: () => (rigs[1].payload > 0.3 ? truckBedPoint() : stock), part: () => received / 1.7 },
+            { say: "Two more loads for the truck", key: () => (rigs[1].payload > 0.3 ? "dump" : "scoop"), rig: 1, at: () => (rigs[1].payload > 0.3 ? truckBedPoint() : stock), part: () => received / 1.7 },
             { say: "Take the truck to the castle flag", key: "truck", rig: 2, at: () => castle, part: () => +(near(2, castle, 2.7) || delivered > 0.05) },
             { say: "Raise the bed over the plot", key: "tip", rig: 2, at: () => castle, part: () => delivered / 1.6 },
           ],
         },
         {
-          mode: 1, title: "Divert the Creek", rig: 0, par: 240, view: [1, 0.62, 1.6],
+          mode: 1, title: "Divert the Creek", rig: 0, par: 220, view: [1, 0.62, 1.6],
           brief: "Plug the gully before the camp gets wet. Then cut ditch A and ditch B and fill both ponds.",
           done: "Both ponds full and the tent is dry.",
-          bonus: "Never wet the camp", earned: () => campPeak < 0.02,
+          bonus: "Never wet the camp", earned: () => campPeak < 0.02, tally: () => (campPeak < 0.02 ? "dry so far" : "too late"),
           win: () => {
             const routed = routedEarthworks();
             return routed.cut > 0.16 && routed.berm > 0.16 && basinDepth(basins[0]) > 0.19 &&
@@ -2760,16 +2980,17 @@ function soilSlopeStep(dt) {
           ],
         },
         {
-          mode: 2, title: "Coordinated Cut & Fill", rig: 3, par: 300, view: [1, 0.62, 1.5],
+          mode: 2, title: "Coordinated Cut & Fill", rig: 3, par: 130, view: [1, 0.62, 1.5],
           brief: "Cut the marked spillway, load the truck, then haul fill to the leaking levee before the lower basin floods.",
           done: "Levee sealed. Good crew.",
           bonus: "Lower basin never half full", earned: () => lowerPeak < lowerLimit / 2,
+          tally: () => Math.round((basinDepth(lowerBasin) / lowerLimit) * 100) + "% full",
           win: () => Math.min(...cutPeak) > 0.16 && received > 0.36 && delivered > 0.34 && crest() > peakDam + 0.045,
           lose: () => basinDepth(lowerBasin) > lowerLimit,
           steps: [
             { say: "Cut the spillway with the excavator", key: "dig", rig: 3, at: () => nextMarker(), part: () => cutPeak.reduce((a, d) => a + Math.min(1, d / 0.16), 0) / 3 },
-            { say: "Load the truck", key: "dump", rig: 3, at: () => truckBedPoint(), part: () => received / 0.36 },
-            { say: "Haul the fill to the levee and tip it", key: "tip", rig: 2, at: () => levee, part: () => delivered / 0.34 },
+            { say: "Load the truck", key: () => (rigs[3].payload > 0.08 ? "load" : "dig"), rig: 3, at: () => truckBedPoint(), part: () => received / 0.36 },
+            { say: "Haul the fill to the levee and tip it", key: () => (near(2, levee, 2.2) ? "tip" : "truck"), rig: 2, at: () => levee, part: () => delivered / 0.34 },
             { say: "Raise the crest above the water", key: "push", rig: 0, at: () => levee, part: () => (crest() - peakDam) / 0.045 },
           ],
         },
@@ -2783,7 +3004,7 @@ function soilSlopeStep(dt) {
       const nextMarker = () => marker(cutPeak.indexOf(Math.min(...cutPeak)));
       function truckBedPoint() {
         const m = truckBed(rigs[2], rigFrame(rigs[2])), p = tf(m, [0, 0.8, 0.8]);
-        return [p[0], p[2]];
+        return [p[0], p[2], p[1]];
       }
       function startJob(m) {
         job = jobs.find((j) => j.mode === m) || null;
@@ -2825,9 +3046,8 @@ function soilSlopeStep(dt) {
             cutDepth: cutDepth(),
             crest: crest(),
           };
-          note(job.done);
+          keepCaps();
         }
-        if (failed) note("Lower basin overflow");
       }
       function advance(dt, c) {
         clock += dt;
@@ -2851,7 +3071,11 @@ function soilSlopeStep(dt) {
         }
         flashT -= dt;
         breachFlash -= dt;
-        if (stepNo % 10 === 0) jobTick();
+        if (stepNo % 10 === 0) {
+          if (!job && strings.length) readStrings();
+          jobTick();
+          coachTick(dt * 10, c);
+        }
       }
       const V = (x = 0, y = 0, z = 0) => [x, y, z],
         sub = (a, b) => a.map((v, i) => v - b[i]),
@@ -4323,8 +4547,144 @@ if(M==8){
         }
         upload(stoneMesh);
       }
+      // Pond flags stand only where the job uses them.
+      const flagged = (k) => mode < 2 || (mode === 4 && k === 0);
+      // A flat craft stick pushed into the sand, with a dipped end.
+      function craftStick(x, z, top, ink, yaw = 0) {
+        const y = sample(h, x, z);
+        local(x, 0, z, 0, yaw, 0, () => {
+          box(0, (y + top) / 2 - 0.12, 0, 0.19, top - y + 0.24, 0.05, "#e2c48d", 1);
+          box(0, top + 0.05, 0, 0.13, 0.1, 0.05, "#e2c48d", 1);
+          box(0, top - 0.13, 0, 0.2, 0.16, 0.06, ink, 4);
+        });
+      }
+      // Kitchen string between two craft sticks. Each bead turns green once the
+      // ground beside it reaches the finished grade.
+      function buildStrings() {
+        for (const line of strings) {
+          const off = (line.kind === "fill" ? 0.95 : 1.62) * line.side, over = 0.92, nx = -line.uz * off, nz = line.ux * off, yaw = Math.atan2(line.ux, line.uz);
+          const place = (p, y, f = 0) => {
+            const x = clamp(p[0] + nx, -W / 2 + 0.3, W / 2 - 0.3), z = clamp(p[1] + nz, -D / 2 + 0.3, D / 2 - 0.3);
+            return [x, y + over - f, z];
+          };
+          const a = place(line.a, line.ya), b = place(line.b, line.yb), sag = (f) => 0.09 * 4 * f * (1 - f);
+          const top = Math.max(a[1], b[1], sample(h, a[0], a[2]) + 0.3, sample(h, b[0], b[2]) + 0.3) + 0.16;
+          craftStick(a[0], a[2], top, "#c2452f", yaw);
+          craftStick(b[0], b[2], top, "#c2452f", yaw);
+          const at = (f) => [mix(a[0], b[0], f), top - 0.2 - sag(f), mix(a[2], b[2], f)];
+          const count = line.beads.length;
+          for (let k = 0; k < count - 1; k++) rod(at(k / (count - 1)), at((k + 1) / (count - 1)), 0.022, "#f6ecd2");
+          line.beads.forEach((bead, k) => {
+            const p = at(count > 1 ? (k + 0.5) / count : 0.5);
+            blob(...p, 0.115, 0.105, 0.115, bead.done ? "#6fbe4f" : "#f08a2c", 0, 6, 4);
+            // The thread under each bead ends at the finished grade.
+            const foot = [bead.x + nx * 0.72, bead.y, bead.z + nz * 0.72];
+            if (!bead.done && k % 2 === 0) rod(p, [foot[0], Math.max(foot[1], sample(h, foot[0], foot[2])), foot[2]], 0.011, "#e8d9b0");
+          });
+        }
+        if (stake) craftStick(stake[0], stake[1], stake[2] + 1.1, "#c2452f");
+      }
+      // A toy duck. Rigs nudge it aside, and once afloat it drifts back to the middle.
+      let duck = [0, 0], duckFor = -1;
+      function buildDuck(home) {
+        if (duckFor !== mode || clock < 0.2) duck = [home[0] + 0.3, home[1] + 1.35];
+        duckFor = mode;
+        const depth = sample(water, ...duck), afloat = depth > 0.09, t = clock;
+        for (const [n, r] of rigs.entries()) {
+          for (const [px, pz, reach] of [[r.x, r.z, 1.75], [...toolPoint(n, r), 1.25]]) {
+            const gx = duck[0] - px, gz = duck[1] - pz, gap = Math.hypot(gx, gz) || 1;
+            if (gap < reach) duck = [duck[0] + (gx / gap) * (reach - gap), duck[1] + (gz / gap) * (reach - gap)];
+          }
+        }
+        if (afloat) duck = [mix(duck[0], home[0], 0.02), mix(duck[1], home[1], 0.02)];
+        duck = [clamp(duck[0], -W / 2 + 0.7, W / 2 - 0.7), clamp(duck[1], -D / 2 + 0.7, D / 2 - 0.7)];
+        const p = duck, y = sample(h, ...p) + depth;
+        local(p[0], y + (afloat ? 0.02 + Math.sin(t * 2.3) * 0.022 : 0.03), p[1], afloat ? Math.sin(t * 1.7) * 0.05 : 0.12,
+          0.9 + (afloat ? Math.sin(t * 0.31) * 1.3 : 0), afloat ? Math.sin(t * 2.1) * 0.06 : 0.3, () => {
+            blob(0, 0.16, 0, 0.36, 0.25, 0.46, "#f6c52f", 0.2, 9, 4);
+            face([[-0.17, 0.27, -0.37], [0.17, 0.27, -0.37], [0, 0.5, -0.62]], "#e8ae22", 4);
+            face([[-0.17, 0.27, -0.37], [0, 0.5, -0.62], [0, 0.18, -0.42]], "#d99a1d", 4);
+            for (const s of [-1, 1]) blob(s * 0.31, 0.23, -0.04, 0.08, 0.13, 0.25, "#e8ae22", 0, 6, 4);
+            blob(0, 0.55, 0.23, 0.22, 0.21, 0.22, "#ffd23c", 0.3, 9, 4);
+            box(0, 0.52, 0.48, 0.2, 0.06, 0.17, "#e2622a", 4);
+            for (const s of [-1, 1]) box(s * 0.13, 0.62, 0.4, 0.05, 0.07, 0.04, "#2b2a24", 4);
+          });
+      }
+      // Bucket-shaped towers beside the plot. They fill out as the sand arrives.
+      function buildCastle() {
+        const share = clamp(delivered / 1.6, 0, 1), x = castle[0] + 1.55, y = sample(h, x, castle[1]),
+          sand = "#cf9f66", lit = "#dfb27a", tower = (tx, tz, rad, tall) => {
+            const ty = sample(h, tx, tz) - 0.08;
+            beam([tx, ty, tz], [tx, ty + tall, tz], rad, rad * 0.76, sand, 9);
+            for (let k = 0; k < 5; k++) {
+              const a = (k * TAU) / 5;
+              box(tx + Math.sin(a) * rad * 0.6, ty + tall + 0.05, tz + Math.cos(a) * rad * 0.6, rad * 0.32, 0.12, rad * 0.32, lit);
+            }
+            return ty + tall;
+          };
+        for (const [dz, late] of [[-1.05, 0.15], [1.05, 0.5]])
+          tower(x, castle[1] + dz, 0.4, 0.3 + 0.55 * clamp((share - late) / 0.4 + 0.25, 0, 1));
+        const keep = tower(x + 0.1, castle[1], 0.56, 0.42 + 0.95 * share);
+        rod([x + 0.1, keep, castle[1]], [x + 0.1, keep + 0.75, castle[1]], 0.022, "#efe2bd");
+        face([[x + 0.1, keep + 0.75, castle[1]], [x + 0.1, keep + 0.42, castle[1]], [x - 0.36, keep + 0.6 + Math.sin(clock * 4) * 0.04, castle[1] + 0.1]], "#c2452f", 4);
+        // The plot itself: four pegs and a loop of string.
+        const pegs = [[-0.95, -0.95], [0.75, -0.95], [0.75, 0.95], [-0.95, 0.95]].map(([a, b]) => {
+          const px = castle[0] + a, pz = castle[1] + b, py = sample(h, px, pz);
+          rod([px, py - 0.1, pz], [px, py + 0.24, pz], 0.04, "#e2c48d");
+          return [px, py + 0.2, pz];
+        });
+        pegs.forEach((q, k) => rod(q, pegs[(k + 1) % 4], 0.018, "#f6ecd2"));
+      }
+      // The dog who dug the hole. It sits on the patio and watches whichever rig is running.
+      let dogTurn = 0;
+      function buildDog() {
+        const x = -16.3, z = 0.9, rig = rigs[active], look = clamp(Math.atan2(rig.x - x, rig.z - z) - PI / 2, -0.75, 0.75);
+        dogTurn = mix(dogTurn, look, 0.25);
+        const coat = "#c78a4b", dark = "#8b5932", pale = "#f1e4c4", wag = Math.sin(clock * (won ? 17 : 5)) * (won ? 0.75 : 0.35);
+        local(x, -0.74, z, 0, PI / 2, 0, () => {
+          blob(0, 0.62, -0.5, 0.95, 0.74, 0.98, coat, 0.2, 9);
+          for (const s of [-1, 1]) {
+            blob(s * 0.72, 0.5, -0.32, 0.36, 0.55, 0.66, coat, 0.2, 7);
+            box(s * 0.78, 0.13, 0.36, 0.36, 0.24, 0.72, pale);
+          }
+          beam([0, 0.72, -0.42], [0, 2.2, 0.3], 0.86, 0.6, coat, 9);
+          blob(0, 1.5, 0.5, 0.45, 0.62, 0.34, pale, 0.4, 8);
+          for (const s of [-1, 1]) {
+            beam([s * 0.36, 1.42, 0.52], [s * 0.36, 0.14, 0.72], 0.24, 0.17, coat, 7);
+            box(s * 0.36, 0.1, 0.82, 0.36, 0.2, 0.46, pale);
+          }
+          rod([0, 0.42, -1.25], [wag, 0.95, -1.95], 0.13, dark);
+          rod([wag, 0.95, -1.95], [wag * 1.5, 1.35, -2.1], 0.1, pale);
+          beam([0, 2.13, 0.26], [0, 2.3, 0.35], 0.62, 0.58, "#b8402f", 10, 4);
+          box(0, 1.98, 0.86, 0.16, 0.18, 0.06, "#e5b43c", 4);
+          local(0, 2.74, 0.42, 0.1, dogTurn, 0, () => {
+            blob(0, 0, 0, 0.6, 0.56, 0.62, coat, 0.2, 9);
+            box(0, -0.12, 0.7, 0.46, 0.4, 0.62, pale);
+            box(0, 0.06, 1.02, 0.24, 0.18, 0.12, "#2c2620", 4);
+            box(0, 0.3, 0.42, 0.16, 0.36, 0.3, pale);
+            for (const s of [-1, 1]) {
+              box(s * 0.25, 0.15, 0.55, 0.12, 0.14, 0.08, "#2c2620", 4);
+              face([[s * 0.42, 0.42, -0.1], [s * 0.44, 0.38, 0.3], [s * 0.76, -0.32, 0.22], [s * 0.74, -0.28, -0.12]], dark);
+              face([[s * 0.42, 0.42, -0.1], [s * 0.74, -0.28, -0.12], [s * 0.5, -0.1, -0.2]], dark);
+            }
+          });
+        });
+      }
+      function buildDogToys() {
+        const [bx, bz] = [hole[0] + 0.2, hole[1] - 2.75], y = sample(h, bx, bz);
+        blob(bx, y + 0.24, bz, 0.27, 0.27, 0.27, "#c8d94a", clock * 0, 9);
+        local(hole[0] - 1.9, sample(h, hole[0] - 1.9, hole[1] + 1.7) + 0.1, hole[1] + 1.7, 0.1, 0.7, 0, () => {
+          rod([-0.34, 0, 0], [0.34, 0, 0], 0.075, "#efe6cd");
+          for (const s of [-1, 1]) for (const q of [-1, 1]) blob(s * 0.38, 0, q * 0.075, 0.1, 0.08, 0.1, "#efe6cd", 0, 6);
+        });
+      }
       function buildLoose() {
         material = 0;
+        buildStrings();
+        buildDog();
+        if (mode === 3) buildDogToys();
+        if (mode === 4 || mode === 1) buildDuck(basins[0]);
+        if (mode === 5) buildCastle();
         if (mode !== 2) {
           const x = camp[0],
             z = camp[1],
@@ -4356,6 +4716,7 @@ if(M==8){
         cone(7.1, 6.55, 0.83);
         cone(-6.5, -5.8, 0.72);
         for (const [k, p] of [...basins, camp].entries()) {
+          if (!flagged(k)) continue;
           let x = p[0] + 0.84,
             z = p[1] + 0.48,
             y = sample(h, x, z);
@@ -4474,9 +4835,14 @@ if(M==8){
         upload(grainMesh);
         grainClock = clock;
       }
-      const paint = ["#efb541", "#d5a34d", "#c78155", "#e9a041"],
-        bright = ["#ffd269", "#f0ca6b", "#ebad65", "#ffcd60"],
-        accent = ["#a5792d", "#947229", "#925637", "#a4722b"];
+      // Four toys out of the same box: sunflower dozer, tomato loader, leaf truck, enamel blue digger.
+      const paint = ["#f2b02c", "#d9482f", "#4f9a52", "#3c7fb8"],
+        bright = ["#ffd158", "#f4714d", "#7cbf69", "#69acd9"],
+        accent = ["#9c6a1f", "#8e2b1f", "#2f6538", "#255480"],
+        trim = "#f3e6c4", hats = ["#d9482f", "#3c7fb8", "#f2b02c", "#f0ece0"],
+        shirts = ["#3c7fb8", "#f2b02c", "#d9482f", "#4f9a52"],
+        digits = [["010", "110", "010", "010", "111"], ["111", "001", "111", "100", "111"],
+          ["111", "001", "011", "001", "111"], ["101", "101", "111", "001", "001"]];
       // Orient a face so that it looks away from a point inside its solid.
       function outward(points, hex, about, mat = material) {
         const n = cross(sub(points[1], points[0]), sub(points[2], points[0]));
@@ -4529,7 +4895,7 @@ if(M==8){
           lathe([[-w, 0], [-w, r * 0.82], [-w * 0.76, r * 0.96], [w * 0.76, r * 0.96], [w, r * 0.82],
             [w, r * 0.58], [w * 0.72, r * 0.52], [w * 0.72, 0]], 10,
           [sidewall, rubber, tread, rubber, sidewall, "#8d8a6c", rimPaint], turn, 0);
-          lathe([[w * 0.72, r * 0.2], [w * 1.08, r * 0.17], [w * 1.08, 0]], 6, ["#5e6254", "#77796a"], turn, 0);
+          lathe([[w * 0.72, r * 0.24], [w * 1.08, r * 0.21], [w * 1.08, 0]], 7, ["#8d9280", "#b9bda6"], turn, 0);
           // Staggered lugs and a pair of rim slots make the rotation legible.
           for (let k = 0; k < lugs; k++) {
             const a = turn + (k * TAU) / lugs;
@@ -4540,6 +4906,11 @@ if(M==8){
             const a = turn + (k * TAU) / 3;
             box(w * 0.74, r * 0.34 * Math.cos(a), r * 0.34 * Math.sin(a), 0.03, r * 0.17, r * 0.17, "#4a4b3c");
           }
+          // The cross-head screw that holds a toy wheel on.
+          local(w * 1.1, 0, 0, turn, 0, 0, () => {
+            box(0, 0, 0, 0.02, r * 0.26, r * 0.065, "#2c302a");
+            box(0, 0, 0, 0.02, r * 0.065, r * 0.26, "#2c302a");
+          });
         });
       }
       const trackSpan = 0.8, trackAxle = 0.315, trackOuter = 0.33, trackPads = 34,
@@ -4603,54 +4974,72 @@ if(M==8){
               lathe([[0, 0.065], [side * 0.04, 0.065], [side * 0.04, 0]], 6, ["#6d6f60", "#85856f"], turn, -side));
         }
       }
-      function cab(x, y, z, w, ht, d, body, roof) {
-        local(x, y, z, 0, 0, 0, () => {
-          box(0, 0, 0, w, 0.24, d, body);
-          let b = 0.1,
-            t = ht,
-            wb = w * 0.5,
-            wt = wb - 0.055,
-            db = d * 0.5,
-            dt = db - 0.1;
-          face(
-            [
-              [-wb, b, db],
-              [wb, b, db],
-              [wt, t, dt],
-              [-wt, t, dt],
-            ],
-            "#6f9995",
-            6,
-          );
-          face(
-            [
-              [wb, b, -db],
-              [-wb, b, -db],
-              [-wt, t, -dt],
-              [wt, t, -dt],
-            ],
-            "#4f6f6b",
-            6,
-          );
-          for (let s of [-1, 1]) {
-            face(
-              [
-                [s * wb, b, -db],
-                [s * wb, b, db],
-                [s * wt, t, dt],
-                [s * wt, t, -dt],
-              ],
-              s > 0 ? "#567f80" : "#7b9d96",
-              6,
-            );
-            for (let e of [-1, 1]) rod([s * wb, b, e * db], [s * wt, t, e * dt], 0.047, "#38443d");
-            rod([s * wb, b, 0], [s * wt, t, 0], 0.033, "#364b43");
-            box(s * (wb + 0.018), -0.02, -0.16, 0.034, 0.048, 0.19, "#474c40");
+      // A turned wooden peg with a hard hat. It leans into the steering and watches the tool.
+      function driver(n, r, room) {
+        const k = clamp(room / 0.6, 0.8, 1.3), lean = clamp(-r.steer * 0.16 - r.sway * 0.5, -0.24, 0.24),
+          gaze = n === 3 ? 0 : clamp(-r.steer * 0.7, -0.7, 0.7);
+        local(0, 0.1, -0.03, clamp(r.sway * 0.35, -0.12, 0.12), 0, lean, () => {
+          beam([0, 0, 0], [0, 0.27 * k, 0], 0.17 * k, 0.115 * k, shirts[n], 8);
+          for (const s of [-1, 1]) rod([s * 0.13 * k, 0.2 * k, 0.02], [s * 0.1, 0.17 * k, 0.21], 0.036, shirts[n]);
+          local(0, 0.37 * k, 0, 0, gaze, 0, () => {
+            blob(0, 0, 0, 0.135 * k, 0.13 * k, 0.135 * k, "#efc795", 0.2, 8);
+            for (const s of [-1, 1]) box(s * 0.05 * k, 0.015, 0.128 * k, 0.03, 0.045, 0.02, "#2c2620");
+            beam([0, 0.055 * k, -0.005], [0, 0.15 * k, -0.01], 0.148 * k, 0.09 * k, hats[n], 8);
+            box(0, 0.062 * k, 0.12 * k, 0.21 * k, 0.03, 0.1 * k, hats[n]);
+          });
+        });
+      }
+      // Channel number, as painted on a race car roof. It matches the key that picks the rig.
+      function roundel(x, y, z, size, n, ink = trim) {
+        const ring = Array.from({ length: 12 }, (_, i) => {
+          const a = (i / 12) * TAU;
+          return [x + Math.sin(a) * size, y, z + Math.cos(a) * size];
+        });
+        outward(ring, ink, [x, y - 1, z]);
+        const u = size * 0.26;
+        for (let j = 0; j < 5; j++) for (let i = 0; i < 3; i++)
+          if (digits[n][j][i] === "1") {
+            const cx = x + (1 - i) * u, cz = z + (2 - j) * u;
+            outward([[cx - u / 2, y + 0.012, cz - u / 2], [cx + u / 2, y + 0.012, cz - u / 2],
+              [cx + u / 2, y + 0.012, cz + u / 2], [cx - u / 2, y + 0.012, cz + u / 2]], "#2b2f28", [cx, y - 1, cz]);
           }
+      }
+      // The rig in hand blinks. The others wait with theirs dark.
+      function beacon(x, y, z, n) {
+        const lit = n === active && played && clock % 0.9 < 0.45;
+        beam([x, y, z], [x, y + 0.035, z], 0.082, 0.078, "#3a403a", 8);
+        beam([x, y + 0.035, z], [x, y + 0.13, z], 0.066, 0.045, lit ? "#ffd77a" : "#c9752a", 8, lit ? 5 : 4);
+      }
+      // Open cab: a tub, a seat, four posts and a roof, with a low screen in front.
+      function cab(x, y, z, w, ht, d, body, roof, n, r, plate = true, open = false) {
+        local(x, y, z, 0, 0, 0, () => {
+          const b = 0.1, t = ht, wb = w * 0.5, wt = wb - 0.055, db = d * 0.5, dt = db - 0.1,
+            at = (s, e, f) => [s * mix(wb, wt, f), mix(b, t, f), e * mix(db, dt, f)];
+          box(0, 0, 0, w, 0.24, d, body);
+          box(0, b + 0.024, 0, w - 0.09, 0.012, d - 0.09, "#31372f");
+          for (const s of [-1, 1]) {
+            box(s * (wb - 0.03), b + 0.09, -0.04, 0.06, 0.16, d - 0.08, body);
+            rod(at(s, -1, 0), at(s, -1, 1), 0.047, trim);
+            // An open top keeps a roll bar and its braces.
+            rod(at(s, 1, 0), open ? at(s, -1, 0.94) : at(s, 1, 1), open ? 0.034 : 0.047, trim);
+          }
+          box(0, b + 0.13, -db + 0.09, w * 0.5, 0.3, 0.09, "#3a3f38");
+          box(0, b + 0.1, db - 0.07, w * 0.78, 0.2, 0.09, "#3a3f38");
+          local(0, b + 0.235, db - 0.17, -0.7, 0, 0, () => {
+            const turn = -r.steer * 1.4;
+            for (let k = 0; k < 6; k++) {
+              const a = turn + (k * TAU) / 6, q = a + TAU / 6;
+              rod([Math.cos(a) * 0.095, 0, Math.sin(a) * 0.095], [Math.cos(q) * 0.095, 0, Math.sin(q) * 0.095], 0.015, "#23281f");
+            }
+          });
+          const f = open ? 0.3 : 0.5;
+          face([at(-1, 1, 0.06), at(1, 1, 0.06), at(1, 1, f), at(-1, 1, f)], "#7fb0b0", 6);
+          rod(at(-1, 1, f), at(1, 1, f), 0.02, "#38443d");
+          driver(n, r, open ? 0.78 : t - b);
+          if (open) return box(0, t + 0.03, -dt, 2 * wt + 0.14, 0.1, 0.12, trim);
           box(0, t + 0.055, 0, w + 0.15, 0.15, d + 0.15, roof);
-          box(0, t + 0.15, -0.05, w * 0.55, 0.06, d * 0.5, body);
-          box(0, b + 0.12, db + 0.009, w * 0.73, 0.055, 0.026, "#b7c8b1", 5);
-          box(0, 0.15, -db - 0.02, w * 0.77, 0.07, 0.04, "#344a43");
+          box(0, t + 0.135, 0, w + 0.03, 0.02, d + 0.03, body);
+          if (plate) roundel(0, t + 0.15, 0, Math.min(w, d) * 0.4, n);
         });
       }
       // Rear reflectors and a small painted hazard panel on the counterweight.
@@ -4674,13 +5063,16 @@ if(M==8){
             box(0, 0, 0, 0.035, 0.14, 0.066, "#f7c95e"),
           );
       }
-      function antenna(x, y, z, r) {
+      function antenna(x, y, z, r, ink) {
         let sway = r.sway + 0.045 * Math.sin(clock * 3 + r.x) * Math.min(1, Math.abs(r.speed));
         let b = [x + sway * 0.37, y + 0.59, z - 0.08],
           e = [x + sway * 0.82, y + 1.02, z - 0.09 + sway * 0.36];
         rod([x, y, z], b, 0.032, "#4c5043");
         rod(b, e, 0.021, "#515443");
-        box(...e, 0.078, 0.092, 0.078, "#ce793a");
+        box(...e, 0.06, 0.07, 0.06, trim);
+        // A paper pennant streams back from the whip as the rig moves.
+        const flap = Math.sin(clock * 9 + r.z) * 0.05 * (0.4 + Math.min(1, Math.abs(r.speed)));
+        face([[e[0], e[1] - 0.02, e[2]], [e[0], e[1] - 0.24, e[2]], [e[0] + flap, e[1] - 0.13, e[2] - 0.36]], ink);
       }
       function lights(x, y, z, center = 0) {
         for (let s of [-1, 1]) {
@@ -4810,7 +5202,7 @@ if(M==8){
       // Curved moldboard with end bits. The floor of this frame is the cutting edge.
       function moldboard(p, hi, ac) {
         const front = [[bladeEdge, 0], [0.15, 0.09], [0.075, 0.26], [0.07, 0.46], [0.135, 0.63], [0.215, 0.73]],
-          inks = ["#bdb692", "#c8a558", p, hi, bright[0]], rear = -0.045;
+          inks = ["#c9c4a4", "#b8b28f", p, p, trim], rear = -0.045;
         for (let i = 0; i < front.length - 1; i++) {
           const [za, ya] = front[i], [zb, yb] = front[i + 1];
           face([[-bladeHalf, ya, za], [bladeHalf, ya, za], [bladeHalf, yb, zb], [-bladeHalf, yb, zb]].reverse(), inks[i]);
@@ -4843,14 +5235,17 @@ if(M==8){
             extrude([[-0.14, 0.74], [0.88, 0.74], [0.88, 1.13], [0.8, 1.22], [-0.14, 1.27]], -0.47, 0.47,
               [ac, p, p, hi, p], p);
             box(0, 0.95, 0.9, 1.04, 0.5, 0.07, ac);
-            grille(0, 0.96, 0.925, 0.82, 0.36, 6);
+            grille(0, 0.94, 0.925, 0.66, 0.32, 5);
+            box(0, 1.15, 0.94, 0.7, 0.06, 0.03, trim);
             for (const side of [-1, 1]) {
               box(side * 0.475, 1.0, 0.36, 0.02, 0.2, 0.52, "#3a403a");
               for (let k = 0; k < 4; k++) box(side * 0.49, 1.0, 0.18 + k * 0.12, 0.02, 0.16, 0.035, "#8d9076");
             }
-            stack(0.24, 1.24, 0.42, 0.42);
-            beam([-0.24, 1.25, 0.5], [-0.24, 1.42, 0.5], 0.06, 0.085, iron, 7);
-            cab(0, 1.02, -0.5, 0.96, 0.7, 0.84, p, hi);
+            stack(0.33, 1.2, 0.74, 0.42);
+            beam([-0.33, 1.2, 0.74], [-0.33, 1.38, 0.74], 0.06, 0.085, iron, 7);
+            cab(0, 1.02, -0.5, 0.96, 0.7, 0.84, p, hi, n, r, false, true);
+            beacon(0.12, 1.8, -0.82, n);
+            roundel(0, 1.262, 0.3, 0.31, n);
             box(0, 0.95, -1.02, 1.12, 0.46, 0.2, p);
             reflectors(.95, -1.131, 1.06);
             box(0, 1.19, -1.02, 1.14, 0.04, 0.22, hi);
@@ -4872,14 +5267,14 @@ if(M==8){
               pin(eye, .06, iron, .084);
               piston(root, eye, .748, .052);
             }
-            lights(0.4, 1.82, -0.1);
-            antenna(-0.44, 1.86, -0.8, r);
+            lights(0.36, 1.83, -0.8);
+            antenna(-0.44, 1.78, -0.82, r, paint[1]);
             local(0, bladeHeight(r), 1.42, -0.09, 0, (r.curl - 0.5) * 0.32, () => moldboard(p, hi, ac));
           }
           if (n === 1) {
             local(0, 0, -0.04, 0, loaderRearYaw(r), 0, () => {
               for (let x of [-0.7, 0.7]) {
-                wheel(x, -.72, .46, wheelTravel(r, x), hi);
+                wheel(x, -.72, .46, wheelTravel(r, x), trim);
                 fender(x, -0.72, 0.46, Math.sign(x), hi, ac);
               }
               box(0, 0.55, -0.5, 0.9, 0.36, 1.36, "#3a3f38");
@@ -4891,15 +5286,17 @@ if(M==8){
               reflectors(.58, -1.35, 1.18);
               grille(0, 0.9, -1.235, 0.84, 0.26, 5, -1);
               stack(.3, 1.2, -.923, .34);
-              cab(0, .99, -.415, .897, .72, .681, p, hi);
+              cab(0, .99, -.415, .897, .72, .681, p, hi, n, r, false, true);
+              roundel(-0.1, 1.212, -0.92, 0.2, n);
               for (const y of [0.42, 0.62, 0.82]) box(-.56, y, -.146, .14, .035, .127, iron);
               handrail([-0.6, 0.86, -0.02], [-0.6, 0.86, -0.3], 0.3);
-              lights(.338, 1.793, -.176);
-              antenna(0.42, 1.84, -0.5, r);
+              lights(.3, 1.79, -.64);
+              antenna(0.42, 1.76, -0.66, r, trim);
+              beacon(0, 1.77, -0.66, n);
             });
             local(0, 0, 0.02, 0, loaderFrontYaw(r), 0, () => {
               for (let x of [-0.7, 0.7]) {
-                wheel(x, .70, .46, wheelTravel(r, x), hi);
+                wheel(x, .70, .46, wheelTravel(r, x), trim);
                 fender(x, 0.7, 0.46, Math.sign(x), hi, ac);
               }
               box(0, 0.58, 0.47, 0.86, 0.4, 0.83, p);
@@ -4935,8 +5332,8 @@ if(M==8){
           }
           if (n === 2) {
             for (let x of [-0.76, 0.76]) {
-              for (const z of [-.99, -.216]) wheel(x, z, .344, wheelTravel(r, x), "#b9b08a");
-              local(x, 0, 0.94, 0, -r.steer * 0.34, 0, () => wheel(0, 0, .386, wheelTravel(r, x), "#b9b08a", Math.sign(x)));
+              for (const z of [-.99, -.216]) wheel(x, z, .344, wheelTravel(r, x), trim);
+              local(x, 0, 0.94, 0, -r.steer * 0.34, 0, () => wheel(0, 0, .386, wheelTravel(r, x), trim, Math.sign(x)));
               box(x, 0.3, -1.44, 0.42, 0.34, 0.03, "#2e3430");
               box(x * 0.98, .52, .302, .26, .24, .268, "#8f917d");
               box(x * 0.98, .65, .302, .28, .03, .289, "#b3b59c");
@@ -4948,20 +5345,29 @@ if(M==8){
             box(0, .95, .978, 1.44, .229, .885, p);
             box(0, .703, .968, .748, .30, .858, ac);
             for (const s of [-1, 1]) box(s * .709, .836, .993, .632, .049, .957, ac);
-            cab(0, .98, .996, 1.26, .56, .8, p, hi);
-            box(0, 0.5, 1.5, 1.62, 0.2, 0.16, "#8f917d");
-            box(0, 0.5, 1.59, 1.2, 0.07, 0.03, "#3a403a");
-            grille(0, 0.84, 1.425, 0.62, 0.26, 6);
-            lights(0.56, 0.84, 1.38);
+            cab(0, .98, .996, 1.26, .56, .8, p, hi, n, r, false);
+            box(0, 0.5, 1.5, 1.62, 0.2, 0.16, trim);
+            for (const s of [-1, 1]) {
+              box(s * 0.62, 0.5, 1.588, 0.17, 0.14, 0.02, "#d9482f");
+              // Round lamps give the truck its face.
+              local(s * 0.53, 0.86, 1.42, 0, -PI / 2, 0, () => {
+                lathe([[0, 0.17], [0.07, 0.17], [0.075, 0.13]], 10, ["#c9ccb4", "#e9ebd2"]);
+                material = 5;
+                lathe([[0.06, 0.128], [0.1, 0.07], [0.105, 0]], 10, ["#fff0aa", "#fff8d6"]);
+                material = 4;
+              });
+            }
+            grille(0, 0.84, 1.425, 0.56, 0.24, 5);
+            box(0, 0.995, 1.43, 0.5, 0.05, 0.03, trim);
             for (const side of [-1, 1]) {
               box(side * .75, .416, .361, .34, .054, .146, iron);
               rod([side * 0.65, 1.28, 1.26], [side * 0.84, 1.36, 1.3], 0.016, "#3d443c");
               box(side * 0.85, 1.36, 1.3, 0.04, 0.2, 0.1, "#3a403a");
               box(side * 0.6, 0.62, -1.46, 0.16, 0.08, 0.04, "#d2603c", 5);
             }
-            antenna(-0.7, 1.02, 1.42, r);
+            antenna(-0.7, 1.02, 1.42, r, paint[0]);
             local(0, 0.77, -1.31, -r.lift * 1.12, 0, 0, () => {
-              box(0, 0.04, 0.81, 1.55, 0.17, 1.90, "#a47b49");
+              box(0, 0.04, 0.81, 1.55, 0.17, 1.90, "#8d8a72");
               for (const z of [.23, .81, 1.42])
                 for (const side of [-1, 1]) box(side * .35, -.069, z, .29, .056, .102, ac);
               for (const s of [-1, 1]) box(s * .125, -.079, 1.31, .054, .181, .18, iron);
@@ -4985,6 +5391,7 @@ if(M==8){
               // Bulkhead and the canopy that shields the cab from the loader.
               box(0, .53, 1.72, 1.6, .93, .12, p);
               box(0, 1.105, 2.08, 1.52, .07, .82, p);
+              roundel(0, 1.146, 2.08, .33, n);
               box(0, 1.080, 2.47, 1.52, .12, .05, hi);
               for (const s of [-1, 1]) {
                 box(s * .74, 1.068, 2.08, .05, .087, .8, ac);
@@ -5031,16 +5438,17 @@ if(M==8){
               extrude([[-0.96, 0.18], [-0.2, 0.18], [-0.2, 0.62], [-0.86, 0.66], [-0.96, 0.6]], -0.76, 0.76,
                 [ac, p, hi, p, p], p);
               extrude([[-0.96, 0.02], [-1.1, 0.1], [-1.14, 0.34], [-1.08, 0.58], [-0.96, 0.66]], -0.78, 0.78,
-                [ac, ac, "#8a6a2a", ac, ac], ac);
+                [ac, ac, trim, ac, ac], ac);
               for (const side of [-1, 1])
                 for (let k = 0; k < 4; k++) box(side * 0.77, 0.42, -0.82 + k * 0.13, 0.02, 0.26, 0.05, "#3a403a");
               stack(0.5, 0.64, -0.62, 0.26);
               box(0.46, 0.38, 0.14, 0.5, 0.4, 0.62, p);
               box(0.46, 0.59, 0.14, 0.52, 0.03, 0.64, hi);
               handrail([0.74, 0.6, -0.14], [0.74, 0.6, 0.42], 0.24);
-              cab(-0.42, 0.33, 0.16, 0.72, 0.72, 0.87, p, hi);
+              cab(-0.42, 0.33, 0.16, 0.72, 0.72, 0.87, p, hi, n, r);
               stripe(0.8, 0.12, -0.5, 1);
-              antenna(0.2, 0.66, -0.78, r);
+              antenna(0.2, 0.66, -0.78, r, paint[1]);
+              beacon(-0.7, 1.185, -0.2, n);
               const { pivot, tilt } = scoopPose(n, r);
               const [a, k, b] = armJoints(diggerGear, pivot, tilt, diggerGear.foot[0]);
               const knuckle = boomBend(a, k);
@@ -5070,7 +5478,7 @@ if(M==8){
               hinge(k, .156, .092);
               hinge(knuckle, .109, .054, ac);
               local(...pivot, tilt, PI, 0, () => {
-                bucket(excavatorScoop, r, "#a79052");
+                bucket(excavatorScoop, r, "#b9bda6");
                 wristMount(diggerGear, 0, ac);
               });
               lights(.218, 1.183, .506, -.42);
@@ -5820,9 +6228,9 @@ if(M==8){
           ink = "#2e352e",
           tire = "#444b40",
           tread = "#77765e",
-          rim = "#d4b477",
-          bl = "#edbb55",
-          shade = "#a97c3e",
+          rim = trim,
+          bl = paint[n],
+          shade = accent[n],
           glass = "#739a95",
           light = "#e7d5a6";
         function b(x, y, w, h, k) {
@@ -5974,12 +6382,12 @@ if(M==8){
               [36, 19],
               [11, 19],
             ],
-            "#cb8e4e",
+            bl,
           );
-          for (let j = 0; j < 5; j++) b(10 + j * 5, 12, 2, 6, "#a87043");
-          b(5, 8, 32, 2, "#efbc6f");
+          for (let j = 0; j < 5; j++) b(10 + j * 5, 12, 2, 6, shade);
+          b(5, 8, 32, 2, bright[n]);
           cabin(40, 12, 12, 10);
-          b(39, 20, 16, 5, "#cb8e4e");
+          b(39, 20, 16, 5, bl);
           b(52, 21, 3, 2, light);
           wh(13, 27, 5);
           wh(26, 27, 5);
@@ -6315,7 +6723,8 @@ function refreshSoilReadout(force=false) {
           let p = creek(-9.65);
           tag(p, 1.66, -9.65, "IN  " + flow.toFixed(2) + " L/s", 0);
           if (played || mode !== 0) {
-            for (let i = 0; i < (mode === 2 ? 0 : 2); i++) {
+            for (let i = 0; i < 2; i++) {
+              if (!flagged(i)) continue;
               let b = basins[i];
               tag(
                 b[0],
@@ -6374,21 +6783,226 @@ function refreshSoilReadout(force=false) {
           txt(c, flash, stageW / 2, 60, 11, "#f4d494", true);
           c.textAlign = "left";
         }
-        if (mode && played) {
-          $("objective").textContent = won
-            ? "Contract complete"
-            : failed
-              ? "Lower basin overflowed · Restart in Guide"
-              : mode === 1
-                ? "Fill A + B  /  Keep the camp dry"
-                : "Cut " +
-                  Math.min(100, Math.round((cutDepth() / 0.16) * 100)) +
-                  "%  ·  Load " +
-                  Math.min(100, Math.round((received / 0.36) * 100)) +
-                  "%  ·  Plug " +
-                  Math.min(100, Math.round((delivered / 0.34) * 100)) +
-                  "%";
+        if (job && played && !won && !failed && showMarks) drawPointer(c);
+        jobCard();
+      }
+      // A fat arrow over the next target. Off screen it slides round the edge and points the way.
+      function drawPointer(c) {
+        const at = job.steps[jobStep].at?.();
+        if (!at) return;
+        const [x, z, top] = at, bob = Math.round(Math.sin(performance.now() / 190) * 2.5);
+        let [sx, sy, w] = project(x, (top ?? sample(h, x, z)) + 0.55, z);
+        const card = $("objective"), clear = stageW < 700 ? card.offsetTop + card.offsetHeight + 12 : 26;
+        let turn = 0;
+        if (w < 1) {
+          sx = stageW - sx;
+          sy = stageH;
         }
+        if (w < 1 || sx < 20 || sx > stageW - 20 || sy < clear || sy > stageH - 20) {
+          const bx = clamp(sx, 22, stageW - 22), by = clamp(sy, clear, stageH - 24);
+          turn = Math.atan2(sy - by, sx - bx) - PI / 2;
+          sx = bx;
+          sy = by;
+        } else sy += bob - 4;
+        const arrow = (ink, grow) => {
+          c.fillStyle = ink;
+          c.beginPath();
+          for (const [k, [a, b]] of [[-4, -21], [4, -21], [4, -11], [10, -11], [0, 0], [-10, -11], [-4, -11]].entries()) {
+            const px = a + Math.sign(a) * grow, py = b + (b < -15 ? -grow : b === 0 ? grow * 1.6 : b === -11 && Math.abs(a) === 10 ? -grow * 0.6 : 0);
+            k ? c.lineTo(px, py) : c.moveTo(px, py);
+          }
+          c.fill();
+        };
+        c.save();
+        c.translate(Math.round(sx), Math.round(sy));
+        c.rotate(turn);
+        arrow("#2b2a1f", 2.5);
+        arrow("#ffb52e", 0);
+        c.restore();
+      }
+      const prompts = {
+        keyboard: {
+          rig: (i) => "[" + (i + 1) + "] switches to the " + names[i],
+          drive: "[W] drives, [A] [D] steer", lower: "Hold [K]", back: "Hold [I], then [S]",
+          push: "[K] down, then [W]", scoop: "[K] down, [W] into the pile, hold [E]",
+          dump: "[I] up, [W] to the truck, hold [Q]", truck: "[W] drives, [A] [D] steer", tip: "Hold [I]",
+          dig: "[J] [L] swing, [K] down, hold [E]", load: "[I] up, [J] [L] swing, hold [Q]", wait: "",
+          up: "[I]", down: "[K]", open: "[J]", recover: "[R]",
+        },
+        gamepad: {
+          rig: (i) => "[LB] [RB] switch to the " + names[i],
+          drive: "[LS] drives and steers", lower: "[RS] down", back: "[RS] up, then [LS] back",
+          push: "[RS] down, then [LS] forward", scoop: "[RS] down, [LS] into the pile, hold [X]",
+          dump: "[RS] up, [LS] to the truck, hold [Y]", truck: "[LS] drives and steers", tip: "[RS] up",
+          dig: "[RS] swings and lowers, hold [X]", load: "[RS] up and across, hold [Y]", wait: "",
+          up: "[RS] up", down: "[RS] down", open: "[RS] left", recover: "[B]",
+        },
+        touch: {
+          rig: (i) => "[Rig ▸] switches to the " + names[i],
+          drive: "Left stick drives and steers", lower: "Right stick down", back: "Right stick up, then left stick back",
+          push: "Right stick down, then left stick up", scoop: "Right stick down, drive in, hold [Scoop]",
+          dump: "Right stick up, drive to the truck, hold [Dump]", truck: "Left stick drives and steers", tip: "Hold [Tip]",
+          dig: "Right stick swings and lowers, hold [Scoop]", load: "Right stick up and across, hold [Dump]", wait: "",
+          up: "Right stick up", down: "Right stick down", open: "Right stick left", recover: "Guide, then Recover",
+        },
+      };
+      // Watches for the usual ways to get stuck and names the way out.
+      let advice = "", stuckFor = 0, highFor = 0, shutFor = 0, spillFor = 0, seenLoad = 0;
+      const stepKey = () => {
+        const key = job.steps[jobStep].key;
+        return typeof key === "function" ? key() : key;
+      };
+      function coachTick(dt, c) {
+        advice = "";
+        if (!job || !played || won || failed) return;
+        const step = job.steps[jobStep], r = rigs[active], key = stepKey(), ways = prompts[inputMode] || prompts.keyboard,
+          grow = (value, on) => (on ? value + dt : 0);
+        stuckFor = grow(stuckFor, Math.abs(c.drive) > 0.5 && Math.abs(r.speed) < 0.2);
+        highFor = grow(highFor, key === "push" && active === 0 && r.lift > 0.42 && r.speed > 0.6);
+        shutFor = grow(shutFor, key === "scoop" && active === 1 && r.payload < 0.1 && r.curl > 0.7 && r.lift < 0.5);
+        spillFor = grow(spillFor, (key === "dump" || key === "load") && c.dump > 0.5 && r.payload > 0.02 && received === seenLoad);
+        seenLoad = received;
+        if (step.rig != null && active !== step.rig) return;
+        if (step.last && stepPart >= 1) advice = step.last;
+        else if (stuckFor > 1.2)
+          advice = active === 0 && r.lift < 0.42 ? "Too big a bite. " + ways.up + " a touch, or back up."
+            : (active === 1 || active === 3) && r.lift < 0.9 ? "Something is in the way. " + ways.up + " to lift the bucket, then back up."
+            : "Blocked. Back up, or " + ways.recover + " to recover.";
+        else if (highFor > 1.6) advice = "The blade is riding over it. " + ways.down + " to lower it.";
+        else if (shutFor > 1.6) advice = "The bucket is shut. " + ways.open + " opens it flat.";
+        else if (spillFor > 0.6) advice = "Not over the truck yet. Line up with the arrow.";
+        else if (stepClock > 28 && stepClock % 40 < 12 && key !== "wait") advice = step.tip || job.brief;
+      }
+      const clockText = (s) => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+      // Bottle caps: finish the job, beat the time, earn the extra.
+      const shelf = (() => {
+        try {
+          return JSON.parse(localStorage.getItem("sandpit-caps")) || {};
+        } catch {
+          return {};
+        }
+      })();
+      let lastCaps = [false, false, false], lastBest = 0, dismissed = false;
+      function keepCaps() {
+        const old = shelf[mode] || { caps: [0, 0, 0], best: 0 };
+        lastCaps = [true, jobTime < job.par, bonusWon];
+        lastBest = old.best;
+        shelf[mode] = { caps: lastCaps.map((c, i) => +(c || !!old.caps?.[i])), best: old.best ? Math.min(old.best, jobTime) : jobTime };
+        try {
+          localStorage.setItem("sandpit-caps", JSON.stringify(shelf));
+        } catch {}
+        listJobs();
+      }
+      const jobNumber = (m) => jobs.findIndex((j) => j.mode === m) + 1,
+        nextUp = () => jobs.find((j) => !shelf[j.mode]) || jobs[0];
+      function listJobs() {
+        const list = $("scenario"), open = list.value;
+        list.replaceChildren(
+          new Option("Free Play", 0),
+          ...jobs.map((j, i) => new Option("Job " + (i + 1) + " · " + j.title +
+            (shelf[j.mode] ? "  " + shelf[j.mode].caps.map((c) => (c ? "●" : "○")).join("") : ""), j.mode)),
+        );
+        list.value = open || 0;
+        $("first").textContent = "▶ START JOB " + jobNumber(nextUp().mode);
+      }
+      function capArt(color, ring, won) {
+        const edge = Array.from({ length: 42 }, (_, i) => {
+          const a = (i / 42) * TAU, q = i % 2 ? 23.5 : 25.8;
+          return (26 + Math.cos(a) * q).toFixed(1) + "," + (26 + Math.sin(a) * q).toFixed(1);
+        }).join(" ");
+        return won
+          ? `<svg viewBox="0 0 52 52" aria-hidden="true"><polygon points="${edge}" fill="${ring}"/><circle cx="26" cy="26" r="20.5" fill="${color}"/><path d="M12 21a16 16 0 0 1 14-10" fill="none" stroke="#fff6da" stroke-width="3" opacity=".65"/><path d="M17 27l6 6 12-13" fill="none" stroke="#fff6da" stroke-width="5"/></svg>`
+          : `<svg viewBox="0 0 52 52" aria-hidden="true"><polygon points="${edge}" fill="#dccb9c" stroke="#a8956a" stroke-dasharray="3 3"/></svg>`;
+      }
+      const put = (id, text) => {
+        const el = $(id);
+        if (el.textContent !== text) el.textContent = text;
+      };
+      let cardFor = "", promptFor = "", doneFor = "", cardAt = 0;
+      function jobCard(force = false) {
+        const now = performance.now(), over = won || failed;
+        $("objective").hidden = !played || !job || (over && !dismissed);
+        $("done").hidden = !played || !job || !over || dismissed;
+        if (!job || !played || (!force && !over && now - cardAt < 110)) return;
+        cardAt = now;
+        if (over) {
+          const state = [mode, won, jobTime].join();
+          if (doneFor !== state) {
+            doneFor = state;
+            const n = jobNumber(mode), next = jobs[n];
+            put("donejob", "JOB " + n + " OF " + jobs.length);
+            put("donetime", clockText(jobTime) + (won && lastBest ? "  BEST " + clockText(Math.min(lastBest, jobTime)) : ""));
+            put("donetitle", won ? "Job done" : "Washed out");
+            put("doneline", won ? job.done : "The lower basin filled up before the levee was sealed.");
+            $("caps").hidden = !won;
+            if (won) $("caps").innerHTML = [["#b8402f", "#8d2e22", "Finished"], ["#3c6f8e", "#28506a", "Under " + clockText(job.par)],
+              ["#d49a2c", "#a37018", job.bonus]].map(([a, b, label], i) =>
+                `<div class="${lastCaps[i] ? "" : "miss"}">${capArt(a, b, lastCaps[i])}${label}</div>`).join("");
+            $("nextjob").hidden = !won || !next;
+            if (next) put("nextjob", "Next: " + next.title + " ▸");
+            put("again", won ? "Again" : "Try again");
+          }
+        }
+        const step = job.steps[jobStep], key = [mode, jobStep, over].join();
+        if (cardFor !== key) {
+          cardFor = key;
+          put("jobno", "JOB " + jobNumber(mode) + " OF " + jobs.length);
+          put("jobname", job.title);
+          $("steps").replaceChildren(...job.steps.map((s, i) => {
+            const li = document.createElement("li");
+            li.textContent = s.say;
+            li.className = won || i < jobStep ? "done" : i === jobStep ? "now" : "";
+            return li;
+          }));
+        }
+        put("jobclock", clockText(jobTime));
+        $("stepbar").firstElementChild.style.width = Math.round((won ? 1 : stepPart) * 100) + "%";
+        const ways = prompts[inputMode] || prompts.keyboard,
+          line = over ? "" : step.rig != null && active !== step.rig ? ways.rig(step.rig) : ways[stepKey()];
+        if (promptFor !== line) {
+          promptFor = line;
+          $("prompt").innerHTML = line.replace(/hold \[/g, "hold\u00a0[").replace(/\[(.+?)\]/g, "<kbd>$1</kbd>");
+        }
+        $("coach").hidden = !advice;
+        put("coach", advice.replace(/[[\]]/g, ""));
+        put("extra", "Extra cap: " + job.bonus.toLowerCase() + (job.tally?.() && !over ? " (" + job.tally() + ")" : ""));
+      }
+      function openJob(m) {
+        adaptScenario(m);
+        $("scenario").value = m;
+        if (!job) return;
+        active = job.rig;
+        const [v, angle, zoom] = job.view;
+        orbitAngle = angle;
+        rimZoom = stageW / stageH < 0.95 ? Math.max(zoom, 2.8) : zoom;
+        setView(v);
+        $("action").textContent = active === 2 ? "Tip" : active === 0 ? "Blade" : "Scoop";
+        updateHints();
+      }
+      // One key for the string line. Jobs come with theirs strung. In Free Play it plants two stakes.
+      let stake = null;
+      function stringKey() {
+        if (job) {
+          if (!strings.length) return note("No string on this job");
+          lineAssist = !lineAssist;
+          return note(lineAssist ? "Blade follows the string" : "Blade is free of the string");
+        }
+        if (strings.length) {
+          strings = [];
+          stake = null;
+          return note("String cleared");
+        }
+        const [x, z] = toolPoint(active, rigs[active]), y = sample(h, x, z);
+        if (!stake || Math.hypot(x - stake[0], z - stake[1]) < 1.5) {
+          const moved = !!stake;
+          stake = [x, z, y];
+          return note(moved ? "Too close. Stake moved here" : "First stake in. Plant the second further on");
+        }
+        addString("LEVEL", "level", [stake[0], stake[1]], [x, z], stake[2], y, 1);
+        stake = null;
+        lineAssist = true;
+        readStrings();
+        note("String tied. Lower the blade along it");
       }
       const keys = new Set(),
         touch = { drive: 0, turn: 0, lift: 0, side: 0, dig: 0, dump: 0 },
@@ -6410,7 +7024,7 @@ function refreshSoilReadout(force=false) {
         desk.classList.add("playing");
         if (stageW / stageH < 0.95 && view === 1) rimZoom = Math.max(rimZoom, 2.8);
         $("welcome").hidden = true;
-        $("objective").hidden = !mode;
+        jobCard(true);
         updateHints();
       }
       function selectRig(i) {
@@ -6435,7 +7049,7 @@ function refreshSoilReadout(force=false) {
                 (active === 1 || active === 3 ? "E / Q  Dig / dump   ·   " : "") +
                 "1–4  Rig   ·   Space  View";
         $("hint").textContent = h + (fine ? "   ·   FINE ON" : "");
-        $("how").textContent = briefs[mode];
+        $("how").textContent = job ? job.brief : freePlay;
         $("rigguide").textContent = [
           "Bulldozer · Lower the blade and drive into a mound. Tilt the blade to cast sand sideways. Raising it releases the wedge.",
           "Front Loader · Lower the arms, drive into sand and curl right. Raise the bucket over the truck and curl left to empty it.",
@@ -6458,11 +7072,17 @@ function refreshSoilReadout(force=false) {
         shadowDirty = true;
         accum = 0;
         panelDirty = true;
-        $("intro").textContent = briefs[i];
-        $("objective").hidden = !played || !mode;
+        $("intro").textContent = job ? job.brief : "Five jobs teach you the rigs. Or take one and dig wherever you like.";
+        $("first").hidden = !!job;
+        $("start").classList.toggle("quiet", !job);
+        dismissed = false;
+        doneFor = "";
+        advice = "";
+        stake = null;
+        jobCard(true);
         $("action").textContent = "Blade";
         updateHints();
-        note(job ? job.title : scenarios[i]);
+        note(job ? job.title : "Free Play");
       }
       function fineToggle() {
         fine = !fine;
@@ -6471,12 +7091,26 @@ function refreshSoilReadout(force=false) {
         note(fine ? "Fine hydraulics on" : "Full hydraulics");
       }
       $("start").onclick = join;
+      $("first").onclick = () => {
+        openJob(nextUp().mode);
+        join();
+      };
+      const onward = () => openJob(won ? jobs[jobNumber(mode)]?.mode ?? mode : mode);
+      $("nextjob").onclick = onward;
+      $("again").onclick = () => openJob(mode);
+      $("stay").onclick = () => {
+        dismissed = true;
+        jobCard(true);
+      };
       $("camera").onclick = cycleCam;
       $("markers").onclick = () => {
         showMarks = !showMarks;
         $("markers").setAttribute("aria-pressed", showMarks);
       };
-      $("scenario").onchange = (e) => adaptScenario(+e.target.value);
+      $("scenario").onchange = (e) => {
+        openJob(+e.target.value);
+        e.target.blur();
+      };
       $("settings").onclick = () => {
         $("guide").showModal();
         refreshSoilReadout(true);
@@ -6496,10 +7130,18 @@ function refreshSoilReadout(force=false) {
       const restart = document.createElement("button");
       restart.textContent = "Restart field";
       restart.onclick = () => {
-        adaptScenario(mode);
+        openJob(mode);
         $("guide").close();
       };
       $("guide").querySelector(".body").append(restart);
+      const line = document.createElement("button");
+      line.textContent = "String line";
+      line.onclick = () => {
+        $("guide").close();
+        join();
+        stringKey();
+      };
+      $("guide").querySelector(".body").append(line);
       $("flow").oninput = (e) => {
         flow = +e.target.value * 0.006;
         updateHints();
@@ -6541,7 +7183,9 @@ function refreshSoilReadout(force=false) {
         "KeyQ",
         "KeyE",
         "KeyF",
+        "KeyG",
         "KeyR",
+        "Enter",
         "Tab",
         "Space",
         "Digit1",
@@ -6557,7 +7201,8 @@ function refreshSoilReadout(force=false) {
           e.altKey ||
           e.metaKey ||
           e.target.tagName === "SELECT" ||
-          (e.code === "Space" && e.target.tagName === "BUTTON")
+          (e.code === "Enter" && $("done").hidden) ||
+          ((e.code === "Space" || e.code === "Enter") && e.target.tagName === "BUTTON")
         )
           return;
         e.preventDefault();
@@ -6569,6 +7214,8 @@ function refreshSoilReadout(force=false) {
         if (e.code === "Tab") selectRig(active + (e.shiftKey ? -1 : 1));
         if (e.code === "Space") cycleCam();
         if (e.code === "KeyF") fineToggle();
+        if (e.code === "KeyG") stringKey();
+        if (e.code === "Enter") onward();
         if (e.code === "KeyR") stuckReset();
       });
       addEventListener("keyup", (e) => keys.delete(e.code));
@@ -6738,13 +7385,15 @@ function refreshSoilReadout(force=false) {
           c.side += axis(2);
           c.dig = Math.max(c.dig, btn(2));
           c.dump = Math.max(c.dump, btn(3));
-          for (let i of [0, 1, 4, 5, 10]) {
+          for (let i of [0, 1, 4, 5, 9, 10, 12]) {
             let down = btn(i) > 0.5;
             if (down && !heldPads[i]) {
               if (i === 0) cycleCam();
               if (i === 1) stuckReset();
               if (i === 4 || i === 5) selectRig(active + (i === 5 ? 1 : -1));
+              if (i === 9 && !$("done").hidden) onward();
               if (i === 10) fineToggle();
+              if (i === 12) stringKey();
             }
             heldPads[i] = down;
           }
@@ -6870,6 +7519,8 @@ function refreshSoilReadout(force=false) {
           .catch(() => {});
       }
       resetWorld(0);
+      listJobs();
+      $("intro").textContent = "Five jobs teach you the rigs. Or take one and dig wherever you like.";
       buildYard();
       resize();
       let pose = cameraPose(view);
@@ -6991,6 +7642,10 @@ function refreshSoilReadout(force=false) {
           },
           point: toolPoint,
           bed: truckBedPoint,
+          get card() {
+            return { step: $("steps").querySelector(".now")?.textContent, prompt: $("prompt").textContent, advice, done: !$("done").hidden };
+          },
+          open: openJob,
           get active() {
             return active;
           },
