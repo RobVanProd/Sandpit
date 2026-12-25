@@ -1,14 +1,14 @@
 name: Verify both sandboxes
 on:
   pull_request:
-    paths: ['index.html', 'field/index.html', 'verification/*.py', 'verification/*.cjs', '.github/workflows/sandbox-check.yml']
+    paths: ['index.html', 'field/index.html', 'verification/*.py', 'verification/*.cjs', 'verification/jobs/*', '.github/workflows/sandbox-check.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   play:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,6 +36,9 @@ jobs:
           node verification/earthwork-grains.cjs
           node verification/earthmoving.cjs
           python verification/check.py
+          node verification/jobs/push.cjs --check
+          node verification/jobs/backout.cjs
+          node verification/jobs/jobs.cjs --out evidence/earthworks/jobs.json
           node verification/field.cjs
       - uses: actions/upload-artifact@v4
         if: always()
