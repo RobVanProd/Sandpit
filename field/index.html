@@ -685,6 +685,13 @@ function moveRig(v,target){
  for(const key in target)v[key]=mix(v[key],target[key],amount);
  return amount;
 }
+// Roll first, then settle. Leaning onto new ground can graze a neighbour by a hair,
+// and that must not refuse a clear way out.
+function rollRig(v,{x,z,y,pitch,roll}){
+ const travel=moveRig(v,{x,z});
+ moveRig(v,{y,pitch,roll});
+ return travel;
+}
 function fitRigGround(v,dt){
  const halfW=[.82,.93,.96,.80][v.type],halfL=[1.02,.96,1.24,1.02][v.type];
  const s=Math.sin(v.yaw),c=Math.cos(v.yaw);
@@ -1136,10 +1143,9 @@ function mechanics(dt,ctl){for(const v of vehicles){let mov=v.type===active,cmd=
    // An approach can be blocked while the driver can still steer away.
    moveRig(v,{turn});
    moveRig(v,{yaw});
-   travel=moveRig(v,travelTarget(v.yaw,v.turn));
+   travel=rollRig(v,travelTarget(v.yaw,v.turn));
  }else{
-   travel=clear;
-   for(const key in motionTarget)v[key]=mix(v[key],motionTarget[key],travel);
+   travel=rollRig(v,motionTarget);
  }
  v.travel+=v.speed*dt*travel;
  if (v.yaw!==oldYaw) runningGear.set(v,(runningGear.get(v)||0)+v.yaw-oldYaw);

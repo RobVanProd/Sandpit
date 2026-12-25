@@ -1,9 +1,9 @@
 // Runs in the page. Plays a job from its real spawn with stick and button inputs only.
 // It reads what a player can see (machine poses, the card, the strings) and never writes state.
-window.playJob = function playJob(mode, { lag = 0, coarse = false, sway = 0, seed = 1, limit = 600, idle = false } = {}) {
+window.playJob = function playJob(mode, { lag = 0, coarse = false, sway = 0, seed = 1, limit = 600, idle = false, plan = mode } = {}) {
   const t = window.sandpitTest, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clip = v => Math.max(-1, Math.min(1, v));
   const queue = [];
-  let ticks = 0, drift = 0, random = seed * 7919 + 13, peakPart = 0;
+  let ticks = 0, drift = 0, random = seed * 7919 + 13, peakPart = 0, peakStep = 0;
   const rand = () => (random = (Math.imul(random, 1664525) + 1013904223) >>> 0) / 4294967296;
   class Over extends Error {}
   t.reset(mode); t.start();
@@ -15,6 +15,11 @@ window.playJob = function playJob(mode, { lag = 0, coarse = false, sway = 0, see
     if (sway && ticks % 45 === 0) drift = (rand() * 2 - 1) * sway;
     t.step(1, now);
     ticks++;
+    if (idle && ticks % 30 === 0) {
+      const { part, step } = t.job;
+      peakPart = Math.max(peakPart, part);
+      peakStep = Math.max(peakStep, step);
+    }
     if (t.won || ticks > limit * 30) throw new Over();
   };
   const wait = (n, c) => { for (let i = 0; i < n; i++) act(c); };
@@ -41,9 +46,11 @@ window.playJob = function playJob(mode, { lag = 0, coarse = false, sway = 0, see
     return false;
   };
   // One dozer pass along a line: blade down at `from`, lift past `to`, back up to `from`.
-  const pass = (from, to, { hold = { stick: -1 }, up = 0.5 } = {}) => {
+  const pass = (from, to, { hold = { stick: -1 }, up = 0.5, set = false } = {}) => {
     go(0, ...from, { lift: up, near: 0.4 });
     face(0, Math.atan2(to[0] - from[0], to[1] - from[1]), { lift: up });
+    // `set` puts the edge on the sand before rolling, as the first card asks.
+    for (let i = 0; set && i < 60 && t.rigs[0].lift > 0.06; i++) act({ lift: -1 });
     go(0, ...to, { lift: hold, near: 0.35, until: 420 });
     wait(14, { lift: 1 });
     go(0, ...from, { back: true, lift: up, near: 0.5 });
@@ -54,7 +61,7 @@ window.playJob = function playJob(mode, { lag = 0, coarse = false, sway = 0, see
       for (;;) {
         // The arrow marks the emptiest lane.
         const z = t.job.step < 4 ? hole[1] : t.job.at[1];
-        pass([-4.0, z], [hole[0] + 0.7, z]);
+        pass([-3.6, z], [hole[0] + 0.7, z], { set: true });
       }
     },
     4() {
@@ -95,6 +102,14 @@ window.playJob = function playJob(mode, { lag = 0, coarse = false, sway = 0, see
       go(0, -10.6, 3.7, { back: true, lift: 0.5 });
       for (;;) act();
     },
+    // Not on the card: shove the west bank into the creek until the dammed water finds the ponds.
+    dam() {
+      for (;;) {
+        go(0, -7.6, 3.7, { lift: 0.6, near: 0.35, until: 400 });
+        go(0, -2.2, 3.7, { lift: 0, near: 0.35, until: 400 });
+        go(0, -7.6, 3.7, { back: true, lift: 0.6, near: 0.35, until: 400 });
+      }
+    },
     2() {
       const { spill, levee } = t.targets, digger = t.rigs[3], truck = t.rigs[2];
       const swing = (a, more = {}) => {
@@ -124,11 +139,10 @@ window.playJob = function playJob(mode, { lag = 0, coarse = false, sway = 0, see
       for (;;) act();
     },
   };
-  if (window.jobTrace) { const real = t.step; let k = 0; t.step = (n, c) => { real(n, c); if (++k % window.jobTrace === 0) { const r = t.rigs[t.active]; window.trace.push([k / 30 | 0, t.active, r.x.toFixed(1), r.z.toFixed(1), r.yaw.toFixed(2), 'L' + r.lift.toFixed(2), 'C' + r.curl.toFixed(2), 'P' + r.payload.toFixed(2), 'v' + r.speed.toFixed(1), t.job.step + ':' + t.job.part.toFixed(2)].join(' ')); } }; }
-  try { if (idle) for (;;) act(); else plans[mode](); } catch (e) { if (!(e instanceof Over)) throw e; }
+  try { if (idle) for (;;) act(); else plans[plan](); } catch (e) { if (!(e instanceof Over)) throw e; }
   const j = t.job, s = t.state;
   return { mode, title: j.title, won: j.won, seconds: +(ticks / 30).toFixed(1), step: `${j.step + 1}/${j.steps}`, say: j.say, part: +j.part.toFixed(2), bonus: j.bonus,
     holeFill: +j.holeFill.toFixed(2), pushes: j.pushes, ponds: j.ponds.map(v => +v.toFixed(2)), camp: +j.camp.toFixed(3), campPeak: +j.campPeak.toFixed(3),
     received: +j.received.toFixed(2), delivered: +j.delivered.toFixed(2), scooped: +j.scooped.toFixed(2),
-    strings: j.strings.map(l => `${l.name} ${l.part.toFixed(2)}`), sandError: Math.abs(s.mass - s.initial), waterError: Math.abs(s.waterError), caps: t.job.caps, at: t.rigs.map(r => [+r.x.toFixed(1), +r.z.toFixed(1)]) };
+    strings: j.strings.map(l => `${l.name} ${l.part.toFixed(2)}`), sandError: Math.abs(s.mass - s.initial), waterError: Math.abs(s.waterError), peakPart: +peakPart.toFixed(3), peakStep, at: t.rigs.map(r => [+r.x.toFixed(1), +r.z.toFixed(1)]) };
 };

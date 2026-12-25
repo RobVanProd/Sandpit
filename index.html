@@ -1272,7 +1272,7 @@
       // Modes 3, 4 and 5 are the first three jobs. Mode 1 and mode 2 finish the ladder.
       const settled = (m) => m === 1 || m > 2;
       // The dog's hole and the pile beside it, the castle plot and the loading pile.
-      const hole = [-9.8, 4.4], pile = [-6.6, 4.4], pad = 0.8, lanes = [0, 1.15, -1.15],
+      const hole = [-9.8, 4.4], pile = [-6.8, 4.4], pad = 0.8, lanes = [0, 1.15, -1.15],
         castle = [11, 4.2], stock = [11.1, -5.3], dropSites = { 2: levee, 5: castle }, holeGoal = 0.67,
         lowerBasin = [creek(6), 6], lowerLimit = 0.66;
       const jobSpawns = {
@@ -1481,7 +1481,8 @@
           y: sample(h, x, z),
           speed: 0,
           steer: 0,
-          lift: [0.1, 0.18, 0.02, 0.38][n],
+          // The first two jobs teach lowering the blade, so it starts raised.
+          lift: [mode === 3 || mode === 4 ? 0.5 : 0.1, 0.18, 0.02, 0.38][n],
           curl: n ? 0.45 : 0.5,
           house: -0.4,
           reach: 0.56,
@@ -2921,13 +2922,13 @@ function soilSlopeStep(dt) {
           mode: 3, title: "The Dog Dug a Hole", rig: 0, par: 50, view: [1, -0.35, 2.5],
           brief: "The dog dug a hole in the pit. Push the pile back in and level it off.",
           done: "Hole filled. The dog looks unimpressed.",
-          bonus: "Four pushes or fewer", earned: () => pushes <= 4, tally: () => pushes + " so far",
+          bonus: "Three pushes or fewer", earned: () => pushes <= 3, tally: () => pushes + " so far",
           win: () => holeFill() > holeGoal && !pushing,
           steps: [
-            { say: "Drive up to the pile", key: "drive", rig: 0, at: () => pile, part: () => +(near(0, pile, 2.9) || holeFill() > 0.1) },
-            { say: "Lower the blade to the sand", key: "lower", rig: 0, at: () => pile, part: () => clamp((0.3 - rigs[0].lift) / 0.22, 0, 1) },
-            { say: "Push it into the hole", key: "push", rig: 0, at: () => hole, part: () => holeFill() / 0.2 },
-            { say: "Lift the blade and back up", key: "back", rig: 0, at: () => [-4, hole[1]],
+            { say: "Lower the blade to the sand", key: "lower", rig: 0, at: () => pile, part: () => clamp((0.5 - rigs[0].lift) / 0.4, 0, 1) },
+            { say: "Drive into the pile", key: "drive", rig: 0, at: () => pile, part: () => +(near(0, pile, 2.5) || pushes > 0) },
+            { say: "Push it into the hole", key: "push", rig: 0, at: () => hole, part: () => (holeFill() - 0.15) / 0.12 },
+            { say: "Lift the blade and back up", key: "back", rig: 0, at: () => [-3.6, hole[1]],
               part: () => +(rigs[0].lift > 0.25 && rigs[0].x > hole[0] + 3.2) || +(holeFill() > holeGoal) },
             { say: "Line up beside that push and go again", key: "push", rig: 0, at: () => [hole[0], nextLane()], part: () => holeFill() / holeGoal, last: "That fills it. Lift the blade to finish." },
           ],
@@ -3011,7 +3012,8 @@ function soilSlopeStep(dt) {
         jobStep = stepPart = stepClock = 0;
         bonusWon = false;
       }
-      function jobTick() {
+      function jobTick(dt, c) {
+        if (!job && strings.length) readStrings();
         if (!job || won || failed) return;
         campPeak = Math.max(campPeak, basinDepth(camp));
         lowerPeak = Math.max(lowerPeak, basinDepth(lowerBasin));
@@ -3048,6 +3050,7 @@ function soilSlopeStep(dt) {
           };
           keepCaps();
         }
+        coachTick(dt, c);
       }
       function advance(dt, c) {
         clock += dt;
@@ -3071,11 +3074,7 @@ function soilSlopeStep(dt) {
         }
         flashT -= dt;
         breachFlash -= dt;
-        if (stepNo % 10 === 0) {
-          if (!job && strings.length) readStrings();
-          jobTick();
-          coachTick(dt * 10, c);
-        }
+        if (stepNo % 10 === 0) jobTick(dt * 10, c);
       }
       const V = (x = 0, y = 0, z = 0) => [x, y, z],
         sub = (a, b) => a.map((v, i) => v - b[i]),
