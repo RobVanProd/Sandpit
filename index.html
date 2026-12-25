@@ -1026,6 +1026,13 @@
         outWater = 0,
         breaches = 0,
         breachFlash = 0,
+        jobTime = 0,
+        campPeak = 0,
+        cutPeak = [0, 0, 0],
+        lowerPeak = 0,
+        pushes = 0,
+        pushing = false,
+        scooped = 0,
         delivered = 0,
         received = 0,
         dugSpill = 0,
@@ -1044,6 +1051,139 @@
         rainAccum = 0,
         hydraulicActivity = 0;
       let treadMarks;
+      // Modes 3, 4 and 5 are the first three jobs. Mode 1 and mode 2 finish the ladder.
+      const settled = (m) => m === 1 || m > 2;
+      // The dog's hole and the pile beside it, the castle plot and the loading pile.
+      const hole = [-9.8, 4.4], pile = [-6.6, 4.4], pad = 0.8, lanes = [0, 1.15, -1.15],
+        castle = [11, 4.2], stock = [11.1, -5.3], dropSites = { 2: levee, 5: castle }, holeGoal = 0.67,
+        lowerBasin = [creek(6), 6], lowerLimit = 0.66;
+      const jobSpawns = {
+        2: [[-6.4, 3.9, -0.2], [9.8, -4.4, -1.57], [3.6, -2.0, 0], [1.1, -2.7, PI]],
+        1: [[3.5, 1.0, 0], [6.2, -7.4, -PI / 2], [11.8, -5.6, 0], [-8.4, -4.2, 0.55]],
+        3: [[-3.5, 4.4, -PI / 2], [4.3, -4.4, -0.7], [6.4, 3.0, -1.85], [-8.4, -4.2, 0.55]],
+        4: [[-10.2, 3.7, PI / 2], [4.3, -4.4, -0.7], [6.4, 3.0, -1.85], [-8.4, -4.2, 0.55]],
+        5: [[-6.4, 3.9, -0.2], [5.4, -3.6, 1.87], [11, -1.2, 0], [-8.4, -4.2, 0.55]],
+      };
+      // Flat ground eased into its surroundings over `soft` decimetres.
+      const plateau = (x, z, x0, x1, z0, z1, soft) =>
+        clamp((x - x0) / soft + 0.5, 0, 1) * clamp((x1 - x) / soft + 0.5, 0, 1) *
+        clamp((z - z0) / soft + 0.5, 0, 1) * clamp((z1 - z) / soft + 0.5, 0, 1);
+      // Dug lines run along strings between popsicle stakes. y is the finished grade.
+      let strings = [], lineAssist = true, onLine = null;
+      function addString(name, kind, a, b, ya, yb, side = 1) {
+        const length = Math.hypot(b[0] - a[0], b[1] - a[1]), count = Math.max(2, Math.round(length / 0.62) + 1),
+          ux = (b[0] - a[0]) / length, uz = (b[1] - a[1]) / length;
+        const line = { name, kind, a, b, ya, yb, length, ux, uz, side, beads: [] };
+        for (let k = 0; k < count; k++) {
+          const f = k / (count - 1), x = mix(a[0], b[0], f), z = mix(a[1], b[1], f);
+          line.beads.push({ x, z, y: mix(ya, yb, f), start: stationHeight(line, x, z), done: false, part: 0 });
+        }
+        const sign = kind === "cut" ? 1 : -1;
+        for (const b of line.beads) if ((b.start - b.y) * sign < 0.07) b.free = b.start;
+        strings.push(line);
+        return line;
+      }
+      function stationHeight(line, x, z) {
+        const at = (d) => sample(h, x - line.uz * d, z + line.ux * d);
+        return (at(-0.4) + at(0) + at(0.4)) / 3;
+      }
+      function readStrings() {
+        for (const line of strings) {
+          line.part = 0;
+          for (const bead of line.beads) {
+            const now = stationHeight(line, bead.x, bead.z), sign = line.kind === "cut" ? 1 : -1;
+            bead.done = (now - bead.y) * sign < 0.07;
+            const span = (bead.start - bead.y) * sign;
+            bead.part = bead.done ? 1 : span > 0.07 ? clamp(((bead.start - now) * sign) / span, 0, 1) : 0;
+            // Ground that was on grade from the start earns nothing.
+            if (bead.start === bead.free) continue;
+            line.part += bead.part;
+          }
+          line.part /= Math.max(1, line.beads.filter((b) => b.start !== b.free).length);
+          line.done = line.beads.filter((b) => b.done).length;
+        }
+      }
+      // The string a point is working along, if any, and its grade there.
+      function stringAt(x, z, yaw) {
+        for (const line of strings) {
+          const rx = x - line.a[0], rz = z - line.a[1], along = rx * line.ux + rz * line.uz;
+          if (along < -0.7 || along > line.length + 0.7 || Math.abs(rz * line.ux - rx * line.uz) > 1) continue;
+          if (Math.abs(Math.sin(yaw) * line.ux + Math.cos(yaw) * line.uz) < 0.8) continue;
+          return { line, y: mix(line.ya, line.yb, clamp(along / line.length, 0, 1)) };
+        }
+        return null;
+      }
+      // The solver settles where drag balances the fall of the surface. Start the
+      // creek there, or it spends minutes filling up and drowning things by itself.
+      const reach = (z) => 1.23 + 0.47 * Math.sin(z * 0.33) ** 2 + 0.65 * Math.exp(-((z - 6) ** 2) / 9);
+      function steadyCreek(q) {
+        const surface = new Float64Array(NZ), grip = 1 - Math.exp(-3.6 / 30), k = (8.8 / 30 / grip) * area / (dz * dz);
+        for (let j = NZ - 1; j >= 0; j--) {
+          const z = j * dz - D / 2, below = j === NZ - 1 ? -1 : surface[j + 1];
+          let lo = j === NZ - 1 ? -1 : below, hi = lo + 2.5;
+          for (let n = 0; n < 34; n++) {
+            const s = (lo + hi) / 2;
+            let carried = 0;
+            for (let c = 0; c < NX; c++) {
+              const x = c * dx - W / 2, depth = s - h[c + j * NX];
+              if (depth <= 0 || Math.abs(x - creek(z)) > reach(z) * 1.35) continue;
+              carried += j === NZ - 1 ? Math.max(0, depth - 0.015) * 2.4 * area : k * Math.min(depth, 0.8) * (s - below);
+            }
+            if (carried > q) hi = s; else lo = s;
+          }
+          surface[j] = hi;
+        }
+        return surface;
+      }
+      function shapeJob(m) {
+        // Banks stand clear of the settled creek, so only a cut lets it out.
+        let surface = steadyCreek(flow);
+        for (let i = 0; i < NN; i++) {
+          const x = xx(i), z = zz(i), j = Math.floor(i / NX), off = Math.abs(x - creek(z)) / reach(z);
+          if (off > 1.3) h[i] = Math.max(h[i], surface[j] + 0.2 * clamp((off - 1.3) * 4, 0, 1));
+        }
+        for (let i = 0; i < NN; i++) {
+          const x = xx(i), z = zz(i);
+          let s = h[i];
+          if (m === 3) {
+            // Longer than the blade is wide, so it takes a push down each lane.
+            s = mix(s, pad, plateau(x, z, -12.9, -3.1, 1.3, 7.5, 1.2));
+            s += 1.05 * Math.exp(-(((x - pile[0]) / 1.25) ** 2) - ((z - pile[1]) / 1.95) ** 4);
+            s -= 0.7 * Math.exp(-((Math.hypot((x - hole[0]) / 1.2, (z - hole[1]) / 1.95)) ** 4));
+          }
+          if (m === 4 || m === 1) {
+            const pond = Math.exp(-((Math.hypot(x - basins[0][0], (z - basins[0][1]) * 1.1) / 1.75) ** 4));
+            s = mix(s, 0.66, plateau(x, z, -12.4, -3.2, 1.6, 5.8, 1.6));
+            s = mix(s, -0.14, pond);
+            // Last summer's ditch, still open except for the bank beside the creek.
+            const end = m === 4 ? -6.2 : -5.3;
+            s = Math.min(s, mix(s, 0.06, plateau(x, z, -7.6, end, 2.75, 4.65, 0.7)));
+          }
+          if (m === 1) {
+            const pond = Math.exp(-((Math.hypot(x - basins[1][0], (z - basins[1][1]) * 1.1) / 1.75) ** 4));
+            s = mix(s, 0.84, plateau(x, z, 0.4, 6.8, -3.4, -0.2, 1.4));
+            s = mix(s, -0.05, pond);
+            s = Math.min(s, mix(s, 0.2, plateau(x, z, 3.4, 7.2, -2.75, -0.85, 0.7)));
+            // The low gully that leads to the camp.
+            const run = clamp((x + 0.48) / 1.12, 0, 1) * clamp((10.3 - x) / 1.4, 0, 1);
+            s = mix(s, 0.82, plateau(x, z, 1.9, 5.1, 0.2, 4.4, 1.2));
+            s += 0.8 * Math.exp(-(((x - 3.5) / 1.0) ** 2) - ((z - 3.9) / 0.62) ** 2);
+            s = Math.min(s, mix(s, 0.17 - 0.03 * (x - 0.4), run * Math.exp(-(((z - 5.1 - (x - 0.4) * 0.16) / 0.63) ** 2))));
+          }
+          if (m === 5) {
+            s = mix(s, 0.9, plateau(x, z, 3.2, 13.2, -8, 8, 1.6));
+            s += 1.05 * Math.exp(-(((x - stock[0]) / 1.25) ** 2) - ((z - stock[1]) / 1.35) ** 2);
+          }
+          h[i] = s;
+        }
+        surface = steadyCreek(flow);
+        for (let i = 0; i < NN; i++) {
+          const x = xx(i), z = zz(i);
+          initGround(i, x, z, Math.min(-0.82, h[i] - 0.58));
+          water[i] = Math.abs(x - creek(z)) < reach(z) * 1.35 ? Math.max(0, surface[Math.floor(i / NX)] - h[i]) : 0;
+          initial[i] = ridgePeak[i] = h[i];
+        }
+      }
       function resetWorld(m) {bankSampleClock=0;
         treadMarks?.clear();
         mode = m;
@@ -1062,7 +1202,13 @@
         bladeCells.length = 0;
         grainSettled = grainOverflow = 0;
         grainSeed = 83127 + m * 179;
-        flow = m === 2 ? 0.45 : m === 1 ? 0.21 : 0.36;
+        flow = { 1: 0.15, 2: 0.18, 3: 0.12, 4: 0.24, 5: 0.12 }[m] || 0.36;
+        strings = [];
+        onLine = null;
+        jobTime = campPeak = lowerPeak = scooped = pushes = 0;
+        pushing = false;
+        cutPeak = [0, 0, 0];
+        lineAssist = true;
         raining = false;
         $("rain").checked = false;
         $("flow").value = Math.round((flow / 0.6) * 100);
@@ -1098,22 +1244,19 @@
             s = mix(s, level - 0.51, 0.91 * pocket);
             s += 0.43 * atten(x, z, creek(5.6) - 0.43, 5.6, 0.56, 1.12);
           }
-          if (m === 1) {
-            s -= 0.24 * atten(x, z, ...basins[0], 2.3, 1.6);
-            const edge = clamp((x + 0.48) / 1.12, 0, 1) * clamp((10.3 - x) / 1.4, 0, 1);
-            let gully = edge * Math.exp(-(((z - 5.1 - (x - 0.4) * 0.16) / 0.63) ** 2));
-            s = mix(s, 0.19 - 0.025 * (x - 0.4), gully);
-          }
+          // A level bay for the excavator and the truck beside the spillway.
+          if (m === 2) s = mix(s, 0.86, plateau(x, z, -0.1, 5.2, -4.0, -0.8, 1.2));
           if (m === 2)
             s += 0.79 * Math.exp(-(((z - 2.8) / 0.46) ** 2)) * Math.exp(-((dist / 2.35) ** 4));
           h[i] = s;
           initGround(i,x,z,Math.min(-0.82, s - 0.58));
           const inStream = (Math.abs(dist) < width * 1.5 || pocket > 0.28) && (m !== 2 || z < 2.55);
-          water[i] = inStream ? Math.max(0, level + (m === 2 ? 0.14 : 0) - s) : 0;
+          water[i] = inStream ? Math.max(0, level + (m === 2 ? 0.06 : 0) - s) : 0;
           wet[i] = clamp(ch * 1.2, 0, 1);
           initial[i] = ridgePeak[i] = s;
         }
-        rigs = spawn.map(([x, z, yaw], n) => ({
+        if (settled(m)) shapeJob(m);
+        rigs = (jobSpawns[m] || spawn).map(([x, z, yaw], n) => ({
           x,
           z,
           yaw,
@@ -1143,6 +1286,15 @@
         totalSand = sandMass();
         initialWater = waterMass();
         peakDam = crest();
+        if (m === 4) addString("DITCH", "cut", [-2.6, 3.7], [-7.0, 3.7], 0.1, 0.05, -1);
+        if (m === 1) {
+          addString("PLUG", "fill", [2.7, 5.47], [4.3, 5.73], 0.6, 0.6, 1);
+          addString("DITCH A", "cut", [-2.6, 3.7], [-6.0, 3.7], 0.1, 0.06, -1);
+          addString("DITCH B", "cut", [0.7, -1.8], [4.4, -1.8], 0.28, 0.2, -1);
+        }
+        readStrings();
+        startJob(m);
+        flash = "";
         fieldDirty = true;
       }
       function sandMass() {
@@ -1271,7 +1423,7 @@
       }
       function stuckReset() {
         let r = rigs[active];
-        [r.x, r.z, r.yaw] = spawn[active];
+        [r.x, r.z, r.yaw] = (jobSpawns[mode] || spawn)[active];
         r.speed = r.vy = r.steer = 0;
         r.y = sample(h, r.x, r.z);
         note("Rig recovered");
@@ -1292,15 +1444,13 @@
         }
         return { cut, berm };
       }
-      function cutDepth() {
-        let depths = [];
-        for (const a of [-0.62, 0, 0.62]) {
-          let x = spill[0] + a,
-            z = spill[1] + a * 0.35;
-          depths.push(Math.max(0, sample(initial, x, z) - sample(h, x, z)));
-        }
-        return Math.min(...depths);
+      function cutDepths() {
+        return [0, 1, 2].map((k) => {
+          const [x, z] = marker(k);
+          return Math.max(0, sample(initial, x, z) - sample(h, x, z));
+        });
       }
+      const cutDepth = () => Math.min(...cutDepths());
       function basinDepth(p) {
         let v = 0,
           n = 0;
@@ -1906,11 +2056,12 @@ function soilSlopeStep(dt) {
         place(x, z, g.spread, g.volume, g.kind === "wheel" ? 0.025 : g.kind === "blade" ? 0.014 : 0,
           g.kind !== "wheel", g.material, g.moisture);
         grainSettled += g.volume;
-        if (g.haul && Math.hypot(x - levee[0], z - levee[1]) < 1.55) delivered += g.volume;
+        if (g.haul && dropSites[mode] && Math.hypot(x - dropSites[mode][0], z - dropSites[mode][1]) < 1.7) delivered += g.volume;
       }
       function catchClump(g, n, side = 0, shift = 0) {
         const r = rigs[n], room = Math.max(0, r.capacity - r.payload);
         const volume = Math.min(g.volume, room);
+        if (n !== 2) scooped += volume;
         if (n === 2 && volume > 0) {
           if (r.payload < 0.001) r.haulDistance = 0;
           received += volume;
@@ -2220,7 +2371,7 @@ function soilSlopeStep(dt) {
           });
         const slew = (r.curl - 0.5) * 0.7, reach = ahead > 0 ? front + 0.27 : -back - 0.27,
           // A full blade sheds what it cannot carry. The outer lanes roll it past the end bits.
-          spill = clamp(((r.heap || 0) - bladeCarry) / bladeCarry, 0, 0.75);
+          overfill = clamp(((r.heap || 0) - bladeCarry) / bladeCarry, 0, 0.75);
         for (let lane = 0; lane < bladeLanes; lane++) {
           const depth = laneVolume[lane];
           if (depth <= 0) continue;
@@ -2236,7 +2387,7 @@ function soilSlopeStep(dt) {
             wakeClump(n, ...groundClamp(ex + vx * ahead * 0.1, ez + vz * ahead * 0.1), loose, material,
               vx * ahead + ux * slew, vz * ahead + uz * slew, false);
           }
-          const side = t - 0.5, shed = (litres - loose) * spill * Math.min(1, Math.abs(side) * 2.6),
+          const side = t - 0.5, shed = (litres - loose) * overfill * Math.min(1, Math.abs(side) * 2.6),
             off = Math.sign(side) * (span / 2 + 0.3);
           // Once the heap stands as tall as the moldboard, more sand rolls down its leading face.
           const crown = sample(h, ...groundClamp(ex + vx * reach, ez + vz * reach)) - mix(left[1], right[1], t),
@@ -2371,9 +2522,23 @@ function soilSlopeStep(dt) {
           moved = Math.hypot(nx - r.x, nz - r.z);
           Object.assign(r, next);
         } else {
-          r.speed *= 0.55;
-          const turning = { ...r, yaw, steer };
-          if (!blocksRig(n, r, turning)) Object.assign(r, turning);
+          // Backing out with the bucket still in the truck lifts it over the side.
+          const hooked = n === 1 && r.speed < 0 && c.lift <= 0;
+          // Steering can swing the bucket into the neighbour while the wheels pull it clear.
+          const straight = { ...r, x: clamp(r.x + s * r.speed * dt, -W / 2 + 1.5, W / 2 - 1.5),
+            z: clamp(r.z + co * r.speed * dt, -D / 2 + 1.5, D / 2 - 1.5) };
+          if (!blocksRig(n, r, straight)) {
+            moved = Math.hypot(straight.x - r.x, straight.z - r.z);
+            Object.assign(r, straight);
+          } else {
+            r.speed *= 0.55;
+            const turning = { ...r, yaw, steer };
+            if (!blocksRig(n, r, turning)) Object.assign(r, turning);
+          }
+          if (hooked) {
+            const lifted = { ...r, lift: Math.min(1, r.lift + dt * 0.69) };
+            if (!blocksRig(n, r, lifted)) r.lift = lifted.lift;
+          }
         }
         r.travel += moved;
         if (moved || r.yaw !== oldYaw) {
@@ -2400,6 +2565,12 @@ function soilSlopeStep(dt) {
         } else if (n === 1) {
           tool.curl = clamp(r.curl + (c.side * 0.88 + (c.dig - c.dump) * 0.80) * dt * feather, 0, 1);
         } else tool.curl = clamp(r.curl + c.side * dt * 0.88 * feather, 0, 1);
+        if (n === 0) {
+          // A lowered blade beside a string holds the string's grade. Lifting takes it off.
+          const [ex, ey, ez] = toolTip(0, r), near = lineAssist && c.lift <= 0 && r.lift < 0.42 ? stringAt(ex, ez, r.yaw) : null;
+          if (near) tool.lift = clamp(r.lift + clamp(near.y - ey, -dt * 0.69, dt * 0.69), 0, 0.42);
+          onLine = near?.line || null;
+        }
         if (c.dig && (n === 1 || n === 3) && tool.lift > 0.025)
           tool.lift = Math.max(0.025, tool.lift - dt * 0.46 * feather);
         if (!blocksRig(n, r, tool)) Object.assign(r, tool);
@@ -2510,8 +2681,160 @@ function soilSlopeStep(dt) {
         }
         hydraulicActivity = Math.max(Math.abs(c.side), Math.abs(c.lift), r.load);
       }
+      // How full the dog's hole is, over the whole of it or down one lane.
+      function holeFill(lane = 0, half = 1.6) {
+        let part = 0, n = 0;
+        for (let i = 0; i < NN; i++) {
+          const x = xx(i) - hole[0], z = zz(i) - hole[1];
+          if (initial[i] > pad - 0.3 || Math.abs(x) > 1.1 || Math.abs(z - lane) > half) continue;
+          part += clamp((h[i] - initial[i]) / Math.max(0.05, pad - 0.05 - initial[i]), 0, 1);
+          n++;
+        }
+        return part / (n || 1);
+      }
+      const nextLane = () => hole[1] + lanes.reduce((a, b) => (holeFill(b, 0.5) < holeFill(a, 0.5) - 0.02 ? b : a));
+      const string = (name) => strings.find((l) => l.name === name) || { part: 0, done: 0, beads: [] };
+      const floated = (p) => clamp(basinDepth(p) / 0.19, 0, 1);
+      const near = (n, p, d) => Math.hypot(rigs[n].x - p[0], rigs[n].z - p[1]) < d;
+      // The ladder. A step stays ticked once done. `at` puts the arrow over the next target,
+      // `rig` is the machine it asks for and `part` runs from 0 to 1.
+      const jobs = [
+        {
+          mode: 3, title: "The Dog Dug a Hole", rig: 0, par: 60, view: [1, -0.35, 2.5],
+          brief: "The dog dug a hole in the pit. Push the pile back in and level it off.",
+          done: "Hole filled. The dog looks unimpressed.",
+          bonus: "Four pushes or fewer", earned: () => pushes <= 4,
+          win: () => holeFill() > holeGoal,
+          steps: [
+            { say: "Drive up to the pile", key: "drive", rig: 0, at: () => pile, part: () => +(near(0, pile, 2.9) || holeFill() > 0.1) },
+            { say: "Lower the blade to the sand", key: "lower", rig: 0, at: () => pile, part: () => clamp((0.3 - rigs[0].lift) / 0.22, 0, 1) },
+            { say: "Push it into the hole", key: "drive", rig: 0, at: () => hole, part: () => holeFill() / 0.2 },
+            { say: "Lift the blade and back up", key: "back", rig: 0, at: () => pile,
+              part: () => +(rigs[0].lift > 0.25 && rigs[0].x > hole[0] + 3.2) || +(holeFill() > holeGoal) },
+            { say: "Line up beside that push and go again", key: "push", rig: 0, at: () => [hole[0], nextLane()], part: () => holeFill() / holeGoal },
+          ],
+        },
+        {
+          mode: 4, title: "Duck Pond", rig: 0, par: 75, view: [1, 0.5, 2.3],
+          brief: "The duck is sitting in a dry pond. Cut the last bank between the ditch and the creek.",
+          done: "The duck is afloat.",
+          bonus: "Cut every bead on the string", earned: () => string("DITCH").part > 0.985,
+          win: () => floated(basins[0]) >= 1,
+          steps: [
+            { say: "Drive along the ditch to the bank", key: "drive", rig: 0, at: () => [-5, 3.7], part: () => +(rigs[0].x > -7.4) },
+            { say: "Lower the blade. It stops at the string", key: "lower", rig: 0, at: () => [-4.4, 3.7], part: () => clamp((0.42 - rigs[0].lift) / 0.2, 0, 1) },
+            { say: "Cut until the beads turn green", key: "drive", rig: 0, at: () => nextBead("DITCH"), part: () => string("DITCH").part / 0.8 },
+            { say: "Let the creek run in", key: "wait", at: () => basins[0], part: () => floated(basins[0]) },
+          ],
+        },
+        {
+          mode: 5, title: "Castle Delivery", rig: 1, par: 150, view: [1, 0.62, 1.9],
+          brief: "Somebody needs sand for a castle. Load the truck, drive over and tip it at the flag.",
+          done: "Best sand in the yard.",
+          bonus: "Spill less than a tenth", earned: () => delivered > 0.9 * scooped,
+          win: () => delivered > 1.6,
+          steps: [
+            { say: "Fill the loader bucket at the pile", key: "scoop", rig: 1, at: () => stock, part: () => Math.max(received, rigs[1].payload) / 0.45 },
+            { say: "Raise it over the truck and tip", key: "dump", rig: 1, at: () => truckBedPoint(), part: () => received / 0.4 },
+            { say: "Two more loads for the truck", key: "scoop", rig: 1, at: () => (rigs[1].payload > 0.3 ? truckBedPoint() : stock), part: () => received / 1.7 },
+            { say: "Take the truck to the castle flag", key: "truck", rig: 2, at: () => castle, part: () => +(near(2, castle, 2.7) || delivered > 0.05) },
+            { say: "Raise the bed over the plot", key: "tip", rig: 2, at: () => castle, part: () => delivered / 1.6 },
+          ],
+        },
+        {
+          mode: 1, title: "Divert the Creek", rig: 0, par: 240, view: [1, 0.62, 1.6],
+          brief: "Plug the gully before the camp gets wet. Then cut ditch A and ditch B and fill both ponds.",
+          done: "Both ponds full and the tent is dry.",
+          bonus: "Never wet the camp", earned: () => campPeak < 0.02,
+          win: () => {
+            const routed = routedEarthworks();
+            return routed.cut > 0.16 && routed.berm > 0.16 && basinDepth(basins[0]) > 0.19 &&
+              basinDepth(basins[1]) > 0.19 && basinDepth(camp) < 0.075;
+          },
+          steps: [
+            { say: "Push sand into the gully by the camp", key: "push", rig: 0, at: () => nextBead("PLUG"), part: () => string("PLUG").part / 0.9 },
+            { say: "Cut ditch B down to the string", key: "push", rig: 0, at: () => nextBead("DITCH B"), part: () => Math.max(string("DITCH B").part / 0.8, floated(basins[1])) },
+            { say: "Cross over and cut ditch A", key: "push", rig: 0, at: () => nextBead("DITCH A"), part: () => Math.max(string("DITCH A").part / 0.8, floated(basins[0])) },
+            { say: "Keep the camp dry while the ponds fill", key: "wait", at: () => basins[floated(basins[0]) < 1 ? 0 : 1],
+              part: () => (floated(basins[0]) + floated(basins[1])) / 2 },
+          ],
+        },
+        {
+          mode: 2, title: "Coordinated Cut & Fill", rig: 3, par: 300, view: [1, 0.62, 1.5],
+          brief: "Cut the marked spillway, load the truck, then haul fill to the leaking levee before the lower basin floods.",
+          done: "Levee sealed. Good crew.",
+          bonus: "Lower basin never half full", earned: () => lowerPeak < lowerLimit / 2,
+          win: () => Math.min(...cutPeak) > 0.16 && received > 0.36 && delivered > 0.34 && crest() > peakDam + 0.045,
+          lose: () => basinDepth(lowerBasin) > lowerLimit,
+          steps: [
+            { say: "Cut the spillway with the excavator", key: "dig", rig: 3, at: () => nextMarker(), part: () => cutPeak.reduce((a, d) => a + Math.min(1, d / 0.16), 0) / 3 },
+            { say: "Load the truck", key: "dump", rig: 3, at: () => truckBedPoint(), part: () => received / 0.36 },
+            { say: "Haul the fill to the levee and tip it", key: "tip", rig: 2, at: () => levee, part: () => delivered / 0.34 },
+            { say: "Raise the crest above the water", key: "push", rig: 0, at: () => levee, part: () => (crest() - peakDam) / 0.045 },
+          ],
+        },
+      ];
+      let job = null, jobStep = 0, stepPart = 0, stepClock = 0, bonusWon = false;
+      function nextBead(name) {
+        const line = string(name), bead = line.beads.find((b) => !b.done) || line.beads[0];
+        return bead ? [bead.x, bead.z] : basins[0];
+      }
+      const marker = (k) => [spill[0] + (k - 1) * 0.62, spill[1] + (k - 1) * 0.217];
+      const nextMarker = () => marker(cutPeak.indexOf(Math.min(...cutPeak)));
+      function truckBedPoint() {
+        const m = truckBed(rigs[2], rigFrame(rigs[2])), p = tf(m, [0, 0.8, 0.8]);
+        return [p[0], p[2]];
+      }
+      function startJob(m) {
+        job = jobs.find((j) => j.mode === m) || null;
+        jobStep = stepPart = stepClock = 0;
+        bonusWon = false;
+      }
+      function jobTick() {
+        if (!job || won || failed) return;
+        campPeak = Math.max(campPeak, basinDepth(camp));
+        lowerPeak = Math.max(lowerPeak, basinDepth(lowerBasin));
+        // A marker stays cut once it has been, even if the bank slumps back over it.
+        cutDepths().forEach((d, i) => (cutPeak[i] = Math.max(cutPeak[i], d)));
+        // One push runs from the blade filling to the blade lifting.
+        if (!pushing && rigs[0].lift < 0.2 && rigs[0].heap > 0.06 && rigs[0].speed > 0.3) {
+          pushing = true;
+          pushes++;
+        } else if (rigs[0].lift > 0.3) pushing = false;
+        readStrings();
+        while (jobStep < job.steps.length) {
+          stepPart = clamp(job.steps[jobStep].part(), 0, 1);
+          if (stepPart < 1 || jobStep === job.steps.length - 1) break;
+          jobStep++;
+          stepClock = 0;
+        }
+        won = job.win();
+        failed = !won && !!job.lose?.();
+        if (won) {
+          bonusWon = job.earned();
+          completion = {
+            seconds: clock,
+            jobSeconds: jobTime,
+            bonus: bonusWon,
+            ...routedEarthworks(),
+            basinA: basinDepth(basins[0]),
+            basinB: basinDepth(basins[1]),
+            campDepth: basinDepth(camp),
+            received,
+            delivered,
+            cutDepth: cutDepth(),
+            crest: crest(),
+          };
+          note(job.done);
+        }
+        if (failed) note("Lower basin overflow");
+      }
       function advance(dt, c) {
         clock += dt;
+        if (job && played && !won) {
+          jobTime += dt;
+          stepClock += dt;
+        }
         stepNo++;
         machineStep(dt, c);
         grainStep(dt);
@@ -2528,36 +2851,7 @@ function soilSlopeStep(dt) {
         }
         flashT -= dt;
         breachFlash -= dt;
-        if (mode && stepNo % 10 === 0 && !won && !failed) {
-          if (mode === 1) {
-            const routed = routedEarthworks();
-            won =
-              routed.cut > 0.16 &&
-              routed.berm > 0.16 &&
-              basinDepth(basins[0]) > 0.19 &&
-              basinDepth(basins[1]) > 0.19 &&
-              basinDepth(camp) < 0.075;
-          } else {
-            won =
-              cutDepth() > 0.16 && received > 0.36 && delivered > 0.34 && crest() > peakDam + 0.045;
-            failed = basinDepth([creek(6), 6]) > 0.5;
-          }
-          if (won) {
-            completion = {
-              seconds: clock,
-              ...routedEarthworks(),
-              basinA: basinDepth(basins[0]),
-              basinB: basinDepth(basins[1]),
-              campDepth: basinDepth(camp),
-              received,
-              delivered,
-              cutDepth: cutDepth(),
-              crest: crest(),
-            };
-            note(mode === 1 ? "Water diverted  /  Camp dry" : "Levee sealed  /  Haul complete");
-          }
-          if (failed) note("Lower basin overflow");
-        }
+        if (stepNo % 10 === 0) jobTick();
       }
       const V = (x = 0, y = 0, z = 0) => [x, y, z],
         sub = (a, b) => a.map((v, i) => v - b[i]),
@@ -6043,8 +6337,8 @@ function refreshSoilReadout(force=false) {
                 2,
               );
             if (mode === 2) {
-              const bp = [creek(6), 6],
-                pct = Math.min(100, Math.round((basinDepth(bp) / 0.5) * 100));
+              const bp = lowerBasin,
+                pct = Math.min(100, Math.round((basinDepth(bp) / lowerLimit) * 100));
               tag(bp[0], sample(h, ...bp) + 0.12, bp[1], "LOWER " + pct + "%", pct > 70 ? 2 : 0);
               tag(spill[0], sample(h, ...spill) + 0.15, spill[1], "CUT", 2);
               tag(levee[0], sample(h, ...levee) + 0.2, levee[1], "LEVEE", 2);
@@ -6168,7 +6462,7 @@ function refreshSoilReadout(force=false) {
         $("objective").hidden = !played || !mode;
         $("action").textContent = "Blade";
         updateHints();
-        note(scenarios[i]);
+        note(job ? job.title : scenarios[i]);
       }
       function fineToggle() {
         fine = !fine;
@@ -6696,6 +6990,10 @@ function refreshSoilReadout(force=false) {
             }
           },
           point: toolPoint,
+          bed: truckBedPoint,
+          get active() {
+            return active;
+          },
           tip: toolTip,
           scoop(n) {
             const { tool } = scoopPose(n, rigs[n]);
@@ -6713,7 +7011,16 @@ function refreshSoilReadout(force=false) {
           depth: (x, z) => sample(water, x, z),
           height: (x, z) => sample(h, x, z),
           ray: (x, y, z) => project(x, y, z),
-          targets: { levee, spill, basins },
+          targets: { levee, spill, basins, hole, pile, castle, stock, camp },
+          get job() {
+            return job && { mode, title: job.title, step: jobStep, steps: job.steps.length, say: job.steps[jobStep].say, at: job.steps[jobStep].at?.(),
+              part: stepPart, seconds: jobTime, won, failed, bonus: bonusWon, holeFill: holeFill(), pushes,
+              delivered, received, scooped, campPeak, ponds: basins.map(basinDepth), camp: basinDepth(camp),
+              strings: strings.map((l) => ({ name: l.name, part: l.part, done: l.done, beads: l.beads.length })) };
+          },
+          get won() {
+            return won;
+          },
           budget: sandMass,
         };
       }
