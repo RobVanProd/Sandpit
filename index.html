@@ -926,6 +926,12 @@
        if(update)refreshGround(i);
       }
 
+      // Dry sand is a thin crust. The first cut into undisturbed ground turns up damp,
+      // darker sand, which stands steeper and pales again as soilMoistureStep dries it.
+      function exposeDamp(i,native){
+       if(native>0&&water[i]<.01)wet[i]=Math.max(wet[i],Math.min(.46,wet[i]+native*5.5));
+      }
+
       function groundMixture(total,parts,out){
        if(total>0&&out){
         out.loam=parts.loam/total;out.gravel=parts.gravel/total;
@@ -1204,7 +1210,9 @@
         strip(cx, cz, ux, uz, vx, vz, a, b, (i, w) => {
           const v = Math.min(Math.max(0, h[i] - Math.max(bed[i], cutFloor)),
             (amount * w) / (sum * area * groundHardness(i)));
+          const native = v - movedDepth[i];
           takeGround(i, v, parts);
+          exposeDamp(i, native);
           earthworks[i] -= v;
           q += v * area;
           pack[i] *= 0.91;
@@ -1313,7 +1321,9 @@
               right = k + 1 < NX ? wet[i + 1] : old,
               up = j > 0 ? wet[i - NX] : old,
               down = j + 1 < NZ ? wet[i + NX] : old;
-            let m = old + diffusion * (left + right + up + down - 4 * old);
+            // Films between grains break as sand drains, so damp sand passes on far less than wet.
+            const creep = (n) => { const m = Math.max(n, old); return (n - old) * (0.08 + 0.92 * m * m * m); };
+            let m = old + diffusion * (creep(left) + creep(right) + creep(up) + creep(down));
             const contact = water[i];
             if (contact > 0.001)
               m += (1 - m) * Math.min(1, dt * (0.6 + 8 * Math.min(1, contact / 0.085)));
@@ -1656,7 +1666,7 @@ function soilSlopeStep(dt) {
       }
       // The cutting edge sits at the blade frame's floor. Fully lowered it runs
       // just under the grade the tracks stand on.
-      const bladeHalf = 1.12, bladeEdge = 0.265, bladeSink = 0.085;
+      const bladeHalf = 1.12, bladeEdge = 0.265, bladeSink = 0.12;
       // The edge leads the tracks, so every change in how the chassis sits arrives
       // at the blade amplified and a fixed blade porpoises. Near the ground the lift
       // rams hold the edge to the height the chassis has averaged over the last
@@ -2160,7 +2170,9 @@ function soilSlopeStep(dt) {
       // footprint is cut and carried to the side the blade is travelling toward,
       // so the heap ahead, the windrows at both ends and the graded floor behind
       // are all the same heightfield.
-      const bladeCells = [], bladeLanes = 9, bladeBite = 1.5,
+      const bladeCells = [], bladeLanes = 9, bladeBite = 5.5,
+        // Litres the moldboard can carry before sand rolls off its ends.
+        bladeCarry = 1.15,
         laneVolume = new Float64Array(bladeLanes), laneLoam = new Float64Array(bladeLanes),
         laneGravel = new Float64Array(bladeLanes), laneWet = new Float64Array(bladeLanes);
       function ploughStep(n, r, dt) {
@@ -2192,8 +2204,10 @@ function soilSlopeStep(dt) {
             // Loose spoil moves freely. Only undisturbed ground resists the edge.
             const amount = Math.min(excess * Math.min(1, 2 * w), movedDepth[i] + limit / groundHardness(i)),
               lane = Math.min(bladeLanes - 1, Math.floor(t * bladeLanes));
+            const native = amount - movedDepth[i];
             removedGround.loam = removedGround.gravel = 0;
             takeGround(i, amount, removedGround);
+            exposeDamp(i, native);
             laneVolume[lane] += amount;
             laneLoam[lane] += removedGround.loam;
             laneGravel[lane] += removedGround.gravel;
@@ -2204,7 +2218,9 @@ function soilSlopeStep(dt) {
             residual = Math.max(residual, (excess - amount) * Math.min(1, 2 * w));
             cut += amount;
           });
-        const slew = (r.curl - 0.5) * 0.7, reach = ahead > 0 ? front + 0.27 : -back - 0.27;
+        const slew = (r.curl - 0.5) * 0.7, reach = ahead > 0 ? front + 0.27 : -back - 0.27,
+          // A full blade sheds what it cannot carry. The outer lanes roll it past the end bits.
+          spill = clamp(((r.heap || 0) - bladeCarry) / bladeCarry, 0, 0.75);
         for (let lane = 0; lane < bladeLanes; lane++) {
           const depth = laneVolume[lane];
           if (depth <= 0) continue;
@@ -2220,7 +2236,14 @@ function soilSlopeStep(dt) {
             wakeClump(n, ...groundClamp(ex + vx * ahead * 0.1, ez + vz * ahead * 0.1), loose, material,
               vx * ahead + ux * slew, vz * ahead + uz * slew, false);
           }
-          place(...groundClamp(ex + vx * reach, ez + vz * reach), 0.25, litres - loose, 0, true,
+          const side = t - 0.5, shed = (litres - loose) * spill * Math.min(1, Math.abs(side) * 2.6),
+            off = Math.sign(side) * (span / 2 + 0.3);
+          // Once the heap stands as tall as the moldboard, more sand rolls down its leading face.
+          const crown = sample(h, ...groundClamp(ex + vx * reach, ez + vz * reach)) - mix(left[1], right[1], t),
+            roll = ahead * clamp((crown - 0.5) * 1.5, 0, 0.6);
+          place(...groundClamp(ex + vx * (reach + roll), ez + vz * (reach + roll)), 0.25 + Math.abs(roll) * 0.25, litres - loose - shed, 0, true,
+            material, laneWet[lane] / depth);
+          if (shed > 0) place(...groundClamp(cx + ux * off + vx * reach * 0.4, cz + uz * off + vz * reach * 0.4), 0.27, shed, 0, true,
             material, laneWet[lane] / depth);
         }
         // Soil riding above the cutting edge on the leading side loads the tracks.
@@ -2229,7 +2252,7 @@ function soilSlopeStep(dt) {
           heap += w * Math.max(0, h[i] - mix(left[1], right[1], clamp(u / span + 0.5, 0, 1)));
         });
         r.heap = heap * area;
-        r.bladeDrag = mix(r.bladeDrag || 0, clamp(r.heap * 0.5 + residual * 6, 0, 1.5), Math.min(1, dt * 8));
+        r.bladeDrag = mix(r.bladeDrag || 0, clamp(r.heap * 0.16 + residual * 3, 0, 0.6), Math.min(1, dt * 8));
         return { work: cut * area, pressure: Math.min(0.75, residual * 8 + r.heap * 0.35) };
       }
       // Loose sand yields under a contact patch and is squeezed into a shoulder on
@@ -2743,7 +2766,7 @@ vec3 groundColor(vec2 st, vec3 n, vec3 sun, vec3 strata, vec4 bed,
   // A damp tide line just outside the visible free surface.
   float edge = smoothstep(.001,.018,bed.g) * .64;
   float wet = max(edge, clamp(bed.b * .98 + max(0.,bed.g) * 1.2, 0., 1.));
-  float moisture = smoothstep(.025,.95, wet + (clods.r-.5) * wet * .19);
+  float moisture = smoothstep(.02,.64, wet + (clods.r-.5) * wet * .19);
   float traffic = clamp(bed.a, 0., 1.);
   float spoil = max(0., -bed.a);
   float loose = (1.-moisture) * (1.-dense) * (1.-strata.b);
