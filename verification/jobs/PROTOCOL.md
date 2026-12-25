@@ -44,3 +44,9 @@ The older acceptance run does not bear on this. It repositions the excavator for
 ## What this cannot show
 
 A script finishing a job is evidence that the job is possible and that its instructions are true. It is not evidence that a person finds it fun, fair or well taught, and no gate here can stand in for that. The same goes for whether the models look better. Both need people: the smallest useful test is three who have never played, timed to their first finished job, with nobody coaching.
+
+## Correction, before any game code changed
+
+The first section says the creek rises "because the outlet chokes". That is wrong. Raising the outlet rate from 2.4 to 9 per second moved the surface beside basin B from 0.75 to 0.72 dm, and the bed profile hardly changes in 240 s. The creek starts with 0.42 dm of fall along its length, while the solver's drag needs about 1.2 dm to carry 0.21 L/s. It spends four minutes filling to its steady level, which is above basin A's bank and the camp gully. The observations in the table stand, and so do the gates.
+
+S3's first instrument was also wrong. It compared the trench with sand 2.8 dm to one side, but the staged bed exposes loam in patches, and the baseline read 33% contrast because the two sample rows lay on different soils. The script now compares the same spots with and without the push. The 15% threshold is unchanged.
