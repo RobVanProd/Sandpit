@@ -4,17 +4,23 @@
 
 A pixel-art RC construction toy for the browser. Open **index.html** for Earthworks or **field/index.html** for the Field Simulator shown in the gameplay trailer. Each edition has its own controls in the game. Each game fits in one file and works offline. The hosted version can also use two Google Fonts.
 
-[Graphics review, matched drives and performance results](verification/debut/README.md) · [Dozer push comparison and tests](verification/push/README.md) · [Machine motion, comparisons and tests](verification/motion/README.md)
+[Graphics review, matched drives and performance results](verification/debut/README.md) · [Dozer push comparison and tests](verification/push/README.md) · [Machine motion, comparisons and tests](verification/motion/README.md) · [Jobs, pushing and models](verification/jobs/README.md)
 
-![Sandpit at the pit rim](verification/debut/earthworks.png)
+![The first job: push the pile back into the hole](verification/jobs/job-one.jpg)
 
 ## The field
 
 Four machines share a 2.7 m × 2 m sandbox. The bulldozer moves a wedge of sand ahead of its blade. The loader and excavator hold real payloads. Raise a loaded bucket over the truck bed to transfer its contents, then drive the truck to the fill site and tip the bed.
 
-- **Free Play** — adjust the spigot and rain in the field guide.
-- **Divert the Creek** — cut wet channels, build a berm, fill both marked basins and protect the camp.
-- **Coordinated Cut & Fill** — cut the spillway, load and drive the truck, then rebuild the leaking crest before the lower basin overflows.
+Earthworks is a ladder of five jobs. An index card in the corner lists the steps and shows the controls for whatever you are holding. An arrow marks the next target. Each finished job earns a bottle cap, with more for a quick time and for the card's extra challenge.
+
+1. **The Dog Dug a Hole** — lower the blade, push the pile back in, line up and go again.
+2. **Duck Pond** — cut the last bank of a ditch down to a string line and float the duck.
+3. **Castle Delivery** — load the truck with the loader, then tip it at the flag.
+4. **Divert the Creek** — plug the camp gully, then cut two ditches and fill both ponds.
+5. **Coordinated Cut & Fill** — cut the spillway, load and drive the truck, then rebuild the leaking crest before the lower basin overflows.
+
+**Free Play** leaves you alone with the spigot, the rain and a string line of your own. The Field Simulator has its own versions of the last two jobs and a free-play yard.
 
 ## Controls
 
@@ -27,6 +33,7 @@ Four machines share a 2.7 m × 2 m sandbox. The bulldozer moves a wedge of sand 
 | Switch machine | 1–4, Tab, click a machine or bay card | LB / RB | Tap a machine, card or Rig |
 | Change view | Space or Camera | A | Camera |
 | Fine controls | F | Left stick click | Fine |
+| Stretch a string line, Earthworks free play | G | D-pad up | String line in the field guide |
 | Recover the active rig | R | B | Select the rig, then use the field guide |
 | Frame the active rig at the pit rim | Scroll, or click the selected rig | Choose Chase for a close view | Tap the selected rig |
 
@@ -59,6 +66,8 @@ The [graphics review](verification/debut/README.md) includes matched captures, s
 Material and grain regressions are in [material.cjs](verification/material.cjs), [field-grains.cjs](verification/field-grains.cjs) and [earthwork-grains.cjs](verification/earthwork-grains.cjs). They exercise layer exposure, mass transfer and settling using the game code.
 
 The [earthmoving test](verification/earthmoving.cjs) stages level, dry, loose sand in Earthworks and reads the heightfield after the game's own controls have run. It checks rut depth, shoulders and the effect of repeat passes, that nothing stands above the cutting edge under the blade, that the finished floor is the surface the edge swept, that the edge does not wander, the heap and its load on the tracks, and the outline of a loader bite. The Field Simulator does not have these mechanics yet.
+
+The [job gates](verification/jobs/README.md) play all five Earthworks jobs from their real starts with stick and button inputs only, once cleanly, once hands off, and ten times with slow, clumsy hands. They also record what missed and what a script cannot show.
 
 The [steering test](verification/steering.cjs) checks which way each machine moves from the driver's seat. The [shadow test](verification/shadows.cjs) compares a moving blade's shadow with a freshly rendered reference, and the [before-and-after captures](verification/blade-shadows.png) show the moving blade in Field Simulator and the hillside in the Earthworks software renderer.
 

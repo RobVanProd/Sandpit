@@ -1,9 +1,12 @@
 "use strict";
 // Gates S1-S4: one blade-down push over a flat, dry, loose bed, read from the heightfield.
-// usage: node push.cjs [path to an Earthworks html file]
+// usage: node push.cjs [--check] [path to an Earthworks html file]
+// --check holds the result to the gates, against the figures measured at 4fb222a with this script.
 const path = require("node:path"), { pathToFileURL } = require("node:url");
 const { chromium } = require("playwright-core");
-const file = path.resolve(process.argv[2] || path.join(__dirname, "../../index.html"));
+const check = process.argv.includes("--check"), named = process.argv.slice(2).find(a => a !== "--check");
+const baseline = { heap: 0.9535, windrow: 0.04008, loadedSpeed: 1.1119 };
+const file = path.resolve(named || path.join(__dirname, "../../index.html"));
 
 async function measure(target) {
   const browser = await chromium.launch({
@@ -78,4 +81,15 @@ async function measure(target) {
 }
 module.exports = measure;
 if (require.main === module)
-  measure(file).then(r => console.log(JSON.stringify(r, null, 2))).catch(e => { console.error(e); process.exitCode = 1; });
+  measure(file).then(r => {
+    console.log(JSON.stringify(r, null, 2));
+    if (!check) return;
+    const gates = {
+      S1: r.heap >= 1.5 * baseline.heap && r.windrow >= 2 * baseline.windrow,
+      S2: r.loadedSpeed >= 1.25 * baseline.loadedSpeed && r.loadedSpeed < 0.85 * r.freeSpeed,
+      S3: r.luminance.contrast >= 0.15,
+      S4: r.sandError < 1e-8,
+    };
+    console.log(JSON.stringify(gates));
+    if (Object.values(gates).includes(false)) throw new Error("A pushing gate missed");
+  }).catch(e => { console.error(e); process.exitCode = 1; });
